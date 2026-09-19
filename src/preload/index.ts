@@ -18,6 +18,7 @@ import type {
   ReviewFlashcardDTO
 } from '@shared/types/flashcard'
 import type { CreateNoteDTO, UpdateNoteDTO } from '@shared/types/note'
+import type { SummaryRequest, ExplainRequest } from '@shared/types/learning'
 
 const api: LearnTestAPI = {
   workspace: {
@@ -86,7 +87,8 @@ const api: LearnTestAPI = {
       return () => {
         ipcRenderer.removeListener(channel, listener)
       }
-    }
+    },
+    stopStream: (requestId: string) => ipcRenderer.invoke('chat:stopStream', requestId)
   },
   tests: {
     list: (workspaceId: string) => ipcRenderer.invoke('tests:list', workspaceId),
@@ -112,6 +114,26 @@ const api: LearnTestAPI = {
     update: (id: string, dto: UpdateNoteDTO) =>
       ipcRenderer.invoke('notes:update', id, dto),
     delete: (id: string) => ipcRenderer.invoke('notes:delete', id)
+  },
+  learning: {
+    generateSummary: (req: SummaryRequest) => ipcRenderer.invoke('learning:generateSummary', req),
+    explainConcept: (req: ExplainRequest) => ipcRenderer.invoke('learning:explainConcept', req)
+  },
+  analytics: {
+    getWorkspaceAnalytics: (workspaceId: string) =>
+      ipcRenderer.invoke('analytics:getWorkspaceAnalytics', workspaceId),
+    recordSession: (workspaceId: string, durationSeconds: number) =>
+      ipcRenderer.invoke('analytics:recordSession', workspaceId, durationSeconds)
+  },
+  search: {
+    globalSearch: (workspaceId: string, query: string) =>
+      ipcRenderer.invoke('search:globalSearch', workspaceId, query)
+  },
+  export: {
+    exportWorkspace: (workspaceId: string) =>
+      ipcRenderer.invoke('export:exportWorkspace', workspaceId),
+    exportNotesMarkdown: (workspaceId: string) =>
+      ipcRenderer.invoke('export:exportNotesMarkdown', workspaceId)
   },
   system: {
     getAppInfo: () => ipcRenderer.invoke('system:getAppInfo')

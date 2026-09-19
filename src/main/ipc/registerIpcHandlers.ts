@@ -6,6 +6,10 @@ import type { TestService } from '../services/TestService'
 import type { FlashcardService } from '../services/FlashcardService'
 import type { NoteService } from '../services/NoteService'
 import type { AIService } from '../services/AIService'
+import type { LearningToolsService } from '../services/LearningToolsService'
+import type { AnalyticsService } from '../services/AnalyticsService'
+import type { SearchService } from '../services/SearchService'
+import type { ExportService } from '../services/ExportService'
 import type {
   CreateWorkspaceDTO,
   UpdateWorkspaceDTO,
@@ -24,6 +28,7 @@ import type {
   ReviewFlashcardDTO
 } from '@shared/types/flashcard'
 import type { CreateNoteDTO, UpdateNoteDTO } from '@shared/types/note'
+import type { SummaryRequest, ExplainRequest } from '@shared/types/learning'
 import path from 'path'
 
 export interface AppServices {
@@ -34,7 +39,14 @@ export interface AppServices {
   flashcard: FlashcardService
   note: NoteService
   ai: AIService
+  learning: LearningToolsService
+  analytics: AnalyticsService
+  search: SearchService
+  export: ExportService
 }
+
+// Active streams registry to allow cancellation
+const activeStreams = new Set<string>()
 
 export function registerIpcHandlers(services: AppServices): void {
   // --- Workspace Handlers ---
@@ -91,8 +103,9 @@ export function registerIpcHandlers(services: AppServices): void {
       title: 'Select Document to Import',
       properties: ['openFile'],
       filters: [
-        { name: 'Supported Documents', extensions: ['pdf', 'txt', 'md'] },
+        { name: 'Supported Documents', extensions: ['pdf', 'txt', 'md', 'docx'] },
         { name: 'PDF Files', extensions: ['pdf'] },
+        { name: 'Word Documents', extensions: ['docx'] },
         { name: 'Text & Markdown Files', extensions: ['txt', 'md'] }
       ]
     }
@@ -193,16 +206,24 @@ export function registerIpcHandlers(services: AppServices): void {
     return services.chat.sendMessage(request)
   })
 
+  ipcMain.handle('chat:stopStream', async (_event, requestId: string) => {
+    activeStreams.delete(requestId)
+  })
+
   // Streaming message channel
   ipcMain.on(
     'chat:streamMessage',
     async (event, payload: { requestId: string; request: ChatRequest }) => {
       const { requestId, request } = payload
       const channel = `chat:streamChunk:${requestId}`
+      activeStreams.add(requestId)
 
       try {
         const stream = services.chat.streamMessage(request)
         for await (const chunk of stream) {
+          if (!activeStreams.has(requestId)) {
+            break // Canceled by user
+          }
           if (!event.sender.isDestroyed()) {
             event.sender.send(channel, chunk)
           }
@@ -212,6 +233,8 @@ export function registerIpcHandlers(services: AppServices): void {
         if (!event.sender.isDestroyed()) {
           event.sender.send(channel, { type: 'error', error: msg })
         }
+      } finally {
+        activeStreams.delete(requestId)
       }
     }
   )
@@ -286,6 +309,56 @@ export function registerIpcHandlers(services: AppServices): void {
   ipcMain.handle('notes:delete', async (_event, id: string) => {
     return services.note.delete(id)
   })
+
+  // --- Learning Tools Handlers ---
+  ipcMain.handle(
+    'learning:generateSummary',
+    async (_event, req: SummaryRequest) => {
+      return services.learning.generateSummary(req)
+    }
+  )
+
+  ipcMain.handle(
+    'learning:explainConcept',
+    async (_event, req: ExplainRequest) => {
+      return services.learning.explainConcept(req)
+    }
+  )
+
+  // --- Analytics Handlers ---
+  ipcMain.handle(
+    'analytics:getWorkspaceAnalytics',
+    async (_event, workspaceId: string) => {
+      return services.analytics.getWorkspaceAnalytics(workspaceId)
+    }
+  )
+
+  ipcMain.handle(
+    'analytics:recordSession',
+    async (_event, workspaceId: string, durationSeconds: number) => {
+      return services.analytics.recordSession(workspaceId, durationSeconds)
+    }
+  )
+
+  // --- Search Handlers ---
+  ipcMain.handle(
+    'search:globalSearch',
+    async (_event, workspaceId: string, query: string) => {
+      return services.search.globalSearch(workspaceId, query)
+    }
+  )
+
+  // --- Export Handlers ---
+  ipcMain.handle('export:exportWorkspace', async (_event, workspaceId: string) => {
+    return services.export.exportWorkspace(workspaceId)
+  })
+
+  ipcMain.handle(
+    'export:exportNotesMarkdown',
+    async (_event, workspaceId: string) => {
+      return services.export.exportNotesMarkdown(workspaceId)
+    }
+  )
 
   // --- System Info ---
   ipcMain.handle('system:getAppInfo', async () => {

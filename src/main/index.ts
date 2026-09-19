@@ -28,6 +28,10 @@ import { TestService } from './services/TestService'
 import { FlashcardService } from './services/FlashcardService'
 import { NoteService } from './services/NoteService'
 import { AIService } from './services/AIService'
+import { LearningToolsService } from './services/LearningToolsService'
+import { AnalyticsService } from './services/AnalyticsService'
+import { SearchService } from './services/SearchService'
+import { ExportService } from './services/ExportService'
 import { registerIpcHandlers } from './ipc/registerIpcHandlers'
 
 let mainWindow: BrowserWindow | null = null
@@ -133,6 +137,22 @@ app.whenReady().then(async () => {
     aiGateway,
     credStorage
   )
+  const learningToolsService = new LearningToolsService(
+    chunkRepo,
+    sourceRepo,
+    noteRepo,
+    retriever,
+    aiGateway
+  )
+  const analyticsService = new AnalyticsService(db)
+  const searchService = new SearchService(db)
+  const exportService = new ExportService(
+    workspaceRepo,
+    sourceRepo,
+    noteRepo,
+    flashcardRepo,
+    testRepo
+  )
 
   // Register Secure IPC Handlers
   registerIpcHandlers({
@@ -142,7 +162,11 @@ app.whenReady().then(async () => {
     test: testService,
     flashcard: flashcardService,
     note: noteService,
-    ai: aiService
+    ai: aiService,
+    learning: learningToolsService,
+    analytics: analyticsService,
+    search: searchService,
+    export: exportService
   })
 
   // Detect local models in the background on startup (Ollama, LM Studio)
