@@ -35,6 +35,13 @@ import type {
   ReviewFlashcardDTO
 } from './flashcard'
 import type { Note, CreateNoteDTO, UpdateNoteDTO } from './note'
+import type {
+  SummaryRequest,
+  ExplainRequest,
+  LearningResponse
+} from './learning'
+import type { WorkspaceAnalytics } from './analytics'
+import type { SearchResultItem } from './search'
 
 export interface FileSelectionResult {
   canceled: boolean
@@ -84,6 +91,7 @@ export interface LearnTestAPI {
       request: ChatRequest,
       onChunk: (chunk: ChatChunk) => void
     ) => () => void // Returns cleanup/unsubscribe function
+    stopStream: (requestId: string) => Promise<void>
   }
   tests: {
     list: (workspaceId: string) => Promise<Test[]>
@@ -104,6 +112,21 @@ export interface LearnTestAPI {
     create: (dto: CreateNoteDTO) => Promise<Note>
     update: (id: string, dto: UpdateNoteDTO) => Promise<Note>
     delete: (id: string) => Promise<boolean>
+  }
+  learning: {
+    generateSummary: (req: SummaryRequest) => Promise<LearningResponse>
+    explainConcept: (req: ExplainRequest) => Promise<LearningResponse>
+  }
+  analytics: {
+    getWorkspaceAnalytics: (workspaceId: string) => Promise<WorkspaceAnalytics>
+    recordSession: (workspaceId: string, durationSeconds: number) => Promise<void>
+  }
+  search: {
+    globalSearch: (workspaceId: string, query: string) => Promise<SearchResultItem[]>
+  }
+  export: {
+    exportWorkspace: (workspaceId: string) => Promise<{ json: string; filename: string }>
+    exportNotesMarkdown: (workspaceId: string) => Promise<{ markdown: string; filename: string }>
   }
   system: {
     getAppInfo: () => Promise<{ version: string; platform: string }>

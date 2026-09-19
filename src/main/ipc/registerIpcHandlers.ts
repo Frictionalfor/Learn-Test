@@ -87,7 +87,7 @@ export function registerIpcHandlers(services: AppServices): void {
 
   ipcMain.handle('source:selectFile', async () => {
     const focusedWindow = BrowserWindow.getFocusedWindow()
-    const result = await dialog.showOpenDialog(focusedWindow || undefined, {
+    const options: Electron.OpenDialogOptions = {
       title: 'Select Document to Import',
       properties: ['openFile'],
       filters: [
@@ -95,7 +95,11 @@ export function registerIpcHandlers(services: AppServices): void {
         { name: 'PDF Files', extensions: ['pdf'] },
         { name: 'Text & Markdown Files', extensions: ['txt', 'md'] }
       ]
-    })
+    }
+
+    const result = focusedWindow
+      ? await dialog.showOpenDialog(focusedWindow, options)
+      : await dialog.showOpenDialog(options)
 
     if (result.canceled || result.filePaths.length === 0) {
       return { canceled: true }

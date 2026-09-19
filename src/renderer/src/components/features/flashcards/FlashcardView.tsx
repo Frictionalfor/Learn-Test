@@ -319,6 +319,36 @@ export const FlashcardView: React.FC = () => {
                 </select>
               </div>
 
+              {sources.length > 0 && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    Ground Cards in Sources (Optional)
+                  </label>
+                  <div className="max-h-28 overflow-y-auto space-y-1 p-2 bg-slate-950 border border-slate-800 rounded-lg">
+                    {sources.map((s) => {
+                      const isChecked = selectedSources.includes(s.id)
+                      return (
+                        <label
+                          key={s.id}
+                          className="flex items-center gap-2 text-xs text-slate-300 hover:text-slate-100 cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => {
+                              setSelectedSources((prev) =>
+                                isChecked ? prev.filter((id) => id !== s.id) : [...prev, s.id]
+                              )
+                            }}
+                          />
+                          <span className="truncate">{s.name}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"

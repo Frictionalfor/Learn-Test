@@ -3,12 +3,14 @@ import type { DocumentParser, ParsedDocument } from './DocumentParser'
 import { TextParser } from './TextParser'
 import { MarkdownParser } from './MarkdownParser'
 import { PdfParser } from './PdfParser'
+import { DocxParser } from './DocxParser'
 
 export class ParserRegistry {
   private parsers: DocumentParser[] = []
 
   constructor() {
     this.parsers.push(new PdfParser())
+    this.parsers.push(new DocxParser())
     this.parsers.push(new MarkdownParser())
     this.parsers.push(new TextParser())
   }

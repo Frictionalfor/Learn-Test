@@ -1,4 +1,3 @@
-import { safeStorage } from 'electron'
 import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
@@ -20,13 +19,27 @@ export class CredentialStorage {
     return Buffer.from(hex, 'hex')
   }
 
+  private getSafeStorage(): typeof import('electron').safeStorage | null {
+    // Only attempt to load electron when running inside the Electron runtime
+    if (!process.versions.electron) {
+      return null
+    }
+    try {
+      const electron = require('electron')
+      return electron.safeStorage || null
+    } catch {
+      return null
+    }
+  }
+
   /**
    * Encrypts a secret string using the OS credential mechanism if available,
    * falling back to local AES-256-GCM.
    */
   encrypt(plaintext: string): string {
-    if (safeStorage && safeStorage.isEncryptionAvailable()) {
-      const encrypted = safeStorage.encryptString(plaintext)
+    const ss = this.getSafeStorage()
+    if (ss && typeof ss.isEncryptionAvailable === 'function' && ss.isEncryptionAvailable()) {
+      const encrypted = ss.encryptString(plaintext)
       return `safe:${encrypted.toString('base64')}`
     }
 
@@ -45,8 +58,11 @@ export class CredentialStorage {
    */
   decrypt(storedReference: string): string {
     if (storedReference.startsWith('safe:')) {
-      const buffer = Buffer.from(storedReference.slice(5), 'base64')
-      return safeStorage.decryptString(buffer)
+      const ss = this.getSafeStorage()
+      if (ss) {
+        const buffer = Buffer.from(storedReference.slice(5), 'base64')
+        return ss.decryptString(buffer)
+      }
     }
 
     if (storedReference.startsWith('fallback:')) {
@@ -65,7 +81,6 @@ export class CredentialStorage {
       return decrypted
     }
 
-    // Unrecognized or plain reference
     return storedReference
   }
 

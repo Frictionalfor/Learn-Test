@@ -15,7 +15,6 @@ export class PdfParser implements DocumentParser {
 
     const parser = new PDFParse({ data })
     try {
-      await parser.load()
       const result = await parser.getText()
       const totalPages = result.total || result.pages?.length || 1
 

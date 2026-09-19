@@ -115,7 +115,7 @@ export const useSourceStore = create<SourceState>((set, get) => ({
     }
   },
 
-  deleteSource: async (sourceId, workspaceId) => {
+  deleteSource: async (sourceId, _workspaceId) => {
     try {
       await window.learnTest.sources.delete(sourceId)
       set((state) => ({

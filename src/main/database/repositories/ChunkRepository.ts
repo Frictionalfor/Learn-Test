@@ -118,9 +118,9 @@ export class ChunkRepository {
              dc.content, dc.page_number as pageNumber, dc.section,
              dc.start_offset as startOffset, dc.end_offset as endOffset,
              dc.created_at as createdAt
-      FROM chunks_fts fts
-      JOIN document_chunks dc ON fts.chunk_id = dc.id
-      WHERE fts MATCH ? AND fts.workspace_id = ?
+      FROM chunks_fts
+      JOIN document_chunks dc ON chunks_fts.chunk_id = dc.id
+      WHERE chunks_fts MATCH ? AND dc.workspace_id = ?
     `
     const params: (string | number)[] = [ftsQuery, workspaceId]
 
@@ -130,7 +130,7 @@ export class ChunkRepository {
       params.push(...sourceIds)
     }
 
-    sql += ` ORDER BY fts.rank LIMIT ?`
+    sql += ` ORDER BY rank LIMIT ?`
     params.push(limit)
 
     try {

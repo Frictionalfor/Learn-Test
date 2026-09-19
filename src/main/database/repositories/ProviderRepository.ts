@@ -1,45 +1,62 @@
 import type Database from 'better-sqlite3'
 import type { Provider, ProviderType } from '@shared/types/provider'
 
+interface ProviderRow {
+  id: string
+  name: string
+  type: string
+  endpoint: string | null
+  enabled: number
+  is_local: number
+  created_at: string
+  updated_at: string
+}
+
 export class ProviderRepository {
   constructor(private db: Database.Database) {}
 
   list(): Provider[] {
     const rows = this.db
       .prepare(
-        `SELECT id, name, type, endpoint,
-                enabled = 1 as enabled,
-                is_local = 1 as isLocal,
-                created_at as createdAt, updated_at as updatedAt
+        `SELECT id, name, type, endpoint, enabled, is_local,
+                created_at, updated_at
          FROM providers
          ORDER BY is_local DESC, name ASC`
       )
-      .all() as (Provider & { enabled: number; isLocal: number })[]
+      .all() as ProviderRow[]
 
     return rows.map((r) => ({
-      ...r,
+      id: r.id,
+      name: r.name,
+      type: r.type as ProviderType,
+      endpoint: r.endpoint,
       enabled: Boolean(r.enabled),
-      isLocal: Boolean(r.isLocal)
+      isLocal: Boolean(r.is_local),
+      createdAt: r.created_at,
+      updatedAt: r.updated_at
     }))
   }
 
   get(id: string): Provider | null {
     const row = this.db
       .prepare(
-        `SELECT id, name, type, endpoint,
-                enabled = 1 as enabled,
-                is_local = 1 as isLocal,
-                created_at as createdAt, updated_at as updatedAt
+        `SELECT id, name, type, endpoint, enabled, is_local,
+                created_at, updated_at
          FROM providers
          WHERE id = ?`
       )
-      .get(id) as (Provider & { enabled: number; isLocal: number }) | undefined
+      .get(id) as ProviderRow | undefined
 
     if (!row) return null
     return {
-      ...row,
+      id: row.id,
+      name: row.name,
+      type: row.type as ProviderType,
+      endpoint: row.endpoint,
       enabled: Boolean(row.enabled),
-      isLocal: Boolean(row.isLocal)
+      isLocal: Boolean(row.is_local),
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
     }
   }
 

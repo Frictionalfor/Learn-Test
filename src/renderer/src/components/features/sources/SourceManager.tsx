@@ -279,18 +279,33 @@ export const SourceManager: React.FC = () => {
             </p>
 
             <form onSubmit={handlePasteSubmit} className="space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Document Title
-                </label>
-                <input
-                  type="text"
-                  value={pasteName}
-                  onChange={(e) => setPasteName(e.target.value)}
-                  placeholder="e.g. Chapter 1 Notes.txt"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
-                  required
-                />
+              <div className="grid grid-cols-3 gap-3">
+                <div className="col-span-2">
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    Document Title
+                  </label>
+                  <input
+                    type="text"
+                    value={pasteName}
+                    onChange={(e) => setPasteName(e.target.value)}
+                    placeholder="e.g. Chapter 1 Notes.txt"
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    Format
+                  </label>
+                  <select
+                    value={pasteType}
+                    onChange={(e) => setPasteType(e.target.value as SourceType)}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-slate-100"
+                  >
+                    <option value="txt">Plain Text</option>
+                    <option value="markdown">Markdown</option>
+                  </select>
+                </div>
               </div>
 
               <div>
