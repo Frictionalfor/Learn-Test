@@ -1,0 +1,165 @@
+import { app, BrowserWindow, shell } from 'electron'
+import path from 'path'
+import { DatabaseConnection } from './database/connection'
+import { CredentialStorage } from './security/credentialStorage'
+import { WorkspaceRepository } from './database/repositories/WorkspaceRepository'
+import { SourceRepository } from './database/repositories/SourceRepository'
+import { DocumentRepository } from './database/repositories/DocumentRepository'
+import { ChunkRepository } from './database/repositories/ChunkRepository'
+import { ConversationRepository } from './database/repositories/ConversationRepository'
+import { MessageRepository } from './database/repositories/MessageRepository'
+import { ProviderRepository } from './database/repositories/ProviderRepository'
+import { CredentialRepository } from './database/repositories/CredentialRepository'
+import { ModelRepository } from './database/repositories/ModelRepository'
+import { TestRepository } from './database/repositories/TestRepository'
+import { FlashcardRepository } from './database/repositories/FlashcardRepository'
+import { NoteRepository } from './database/repositories/NoteRepository'
+import { SettingsRepository } from './database/repositories/SettingsRepository'
+import { ParserRegistry } from './rag/parsers/ParserRegistry'
+import { DocumentChunker } from './rag/chunker'
+import { Retriever } from './rag/retriever'
+import { ProviderRegistry } from './ai/ProviderRegistry'
+import { ModelRouter } from './ai/ModelRouter'
+import { AIGateway } from './ai/AIGateway'
+import { WorkspaceService } from './services/WorkspaceService'
+import { SourceService } from './services/SourceService'
+import { ChatService } from './services/ChatService'
+import { TestService } from './services/TestService'
+import { FlashcardService } from './services/FlashcardService'
+import { NoteService } from './services/NoteService'
+import { AIService } from './services/AIService'
+import { registerIpcHandlers } from './ipc/registerIpcHandlers'
+
+let mainWindow: BrowserWindow | null = null
+
+function createWindow(): void {
+  const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged
+
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 860,
+    minWidth: 960,
+    minHeight: 640,
+    show: false,
+    backgroundColor: '#0f172a', // Clean slate-900 desktop aesthetic
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false // Required for custom preload script
+    }
+  })
+
+  mainWindow.on('ready-to-show', () => {
+    mainWindow?.show()
+  })
+
+  // Open external links in default browser
+  mainWindow.webContents.setWindowOpenHandler((details) => {
+    shell.openExternal(details.url)
+    return { action: 'deny' }
+  })
+
+  if (isDev && process.env['ELECTRON_RENDERER_URL']) {
+    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
+  }
+}
+
+app.whenReady().then(async () => {
+  const userData = app.getPath('userData')
+  const dbPath = path.join(userData, 'learntest.sqlite')
+
+  // Initialize Database
+  const dbConn = new DatabaseConnection(dbPath)
+  const db = dbConn.instance
+
+  // Repositories
+  const workspaceRepo = new WorkspaceRepository(db)
+  const sourceRepo = new SourceRepository(db)
+  const docRepo = new DocumentRepository(db)
+  const chunkRepo = new ChunkRepository(db)
+  const convRepo = new ConversationRepository(db)
+  const msgRepo = new MessageRepository(db)
+  const providerRepo = new ProviderRepository(db)
+  const credRepo = new CredentialRepository(db)
+  const modelRepo = new ModelRepository(db)
+  const testRepo = new TestRepository(db)
+  const flashcardRepo = new FlashcardRepository(db)
+  const noteRepo = new NoteRepository(db)
+  const settingsRepo = new SettingsRepository(db)
+
+  // Security & Storage
+  const credStorage = new CredentialStorage(userData)
+
+  // RAG Pipeline
+  const parserRegistry = new ParserRegistry()
+  const chunker = new DocumentChunker()
+  const retriever = new Retriever(chunkRepo, sourceRepo)
+
+  // AI Subsystem
+  const providerRegistry = new ProviderRegistry()
+  const modelRouter = new ModelRouter(
+    providerRegistry,
+    modelRepo,
+    providerRepo,
+    credRepo,
+    settingsRepo,
+    credStorage
+  )
+  const aiGateway = new AIGateway(modelRouter, providerRegistry, modelRepo, providerRepo)
+
+  // Application Services
+  const workspaceService = new WorkspaceService(workspaceRepo)
+  const sourceService = new SourceService(
+    sourceRepo,
+    docRepo,
+    chunkRepo,
+    parserRegistry,
+    chunker,
+    userData
+  )
+  const chatService = new ChatService(convRepo, msgRepo, retriever, aiGateway)
+  const testService = new TestService(testRepo, retriever, aiGateway)
+  const flashcardService = new FlashcardService(flashcardRepo, retriever, aiGateway)
+  const noteService = new NoteService(noteRepo)
+  const aiService = new AIService(
+    providerRepo,
+    credRepo,
+    modelRepo,
+    settingsRepo,
+    providerRegistry,
+    aiGateway,
+    credStorage
+  )
+
+  // Register Secure IPC Handlers
+  registerIpcHandlers({
+    workspace: workspaceService,
+    source: sourceService,
+    chat: chatService,
+    test: testService,
+    flashcard: flashcardService,
+    note: noteService,
+    ai: aiService
+  })
+
+  // Detect local models in the background on startup (Ollama, LM Studio)
+  aiGateway.discoverLocalModels().catch(() => {})
+
+  // Create UI Window
+  createWindow()
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow()
+    }
+  })
+})
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit()
+  }
+})
