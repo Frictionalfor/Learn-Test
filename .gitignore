@@ -17,7 +17,7 @@ out/
 *.db
 
 # Local storage and data
-sources/
+/sources/
 storage/
 cache/
 logs/
