@@ -379,6 +379,17 @@ features/chat/
 └── index.ts
 ```
 
+Shared cross-cutting concerns live outside `features/`:
+
+```text
+renderer/src/
+├── layout/        # AppShell, Header, Sidebar
+├── common/        # CommandPalette, Prose, ToastContainer
+├── core/          # Global Zustand stores (workspace, model, theme, toast)
+├── utils/         # Shared helpers
+└── styles/        # Tailwind v4 globals and tokens
+```
+
 ## 22. Security Boundary
 
 ```text

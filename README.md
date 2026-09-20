@@ -46,6 +46,7 @@ Infrastructure Layer
 - Each citation references source title, page number, and original excerpt.
 - Interactive citation inspector popup in the UI.
 - Direct model switcher in the chat interface.
+- Safe markdown rendering via shared `Prose` component; no `dangerouslySetInnerHTML`.
 
 ### 4. Multi-Provider AI Abstraction Layer
 - **Local Runtimes**: Ollama (`http://127.0.0.1:11434`), LM Studio (`http://127.0.0.1:1234/v1`).
@@ -74,13 +75,34 @@ Infrastructure Layer
 ### 8. Study Notes
 - Dedicated note-taking workspace for summaries, formulas, and lecture takeaways with auto-save.
 
-### 9. Security & Secret Protection
+### 9. UI Design System
+- Academic & editorial design tokens: "Ink & Graphite" dark theme and "Parchment & Warm Editorial" light theme.
+- Shared primitives: `cn()` utility, `Prose` safe markdown renderer, accessible focus-visible outlines, `prefers-reduced-motion` support.
+- Standardized tactile radii: 4px controls, 6px buttons/inputs, 8px dialogs.
+- Quiet model status indicator in sidebar footer; no loud novelty badges or emoji in UI.
+
+### 10. Security & Secret Protection
 - `contextIsolation: true`, `nodeIntegration: false`, strict Content Security Policy.
 - API keys are encrypted via the operating system secure credential storage (or AES-256-GCM fallback).
 - API keys are never stored in plaintext in SQLite, never logged, and masked in the UI (`sk-••••••••abcd`).
 - Anti-prompt-injection boundaries isolate untrusted retrieved source content from system instructions.
 
 ---
+
+## Build & Distribution
+
+Production builds are generated with `electron-vite` and packaged with `electron-builder`.
+
+```bash
+pnpm build
+npx electron-builder build --linux --win --config.directories.output=release
+```
+
+Current binaries in `release/`:
+- **Linux**: `Learn and Test-1.0.0.AppImage`
+- **Windows**: `Learn and Test Setup 1.0.0.exe`
+
+> Note: A macOS DMG can only be built on a Mac because `electron-builder` requires `sips`, which is a macOS-only image-processing tool.
 
 ## Development & Testing
 
@@ -114,8 +136,10 @@ pnpm dev
 ```text
 Learn&Test/
 ├── electron.vite.config.ts    # Electron-Vite multi-target configuration
+├── electron-builder.yml       # Packaging config for Windows, Linux, macOS
 ├── migrations/                # SQLite deterministic migration scripts
 │   └── 001_initial.sql        # Tables, foreign keys, indexes, FTS5 virtual table
+├── release/                   # Platform binaries (AppImage, NSIS installer)
 ├── src/
 │   ├── main/                  # Electron Main process
 │   │   ├── ai/                # Provider adapters, registry, router, gateway
@@ -127,13 +151,25 @@ Learn&Test/
 │   │   └── index.ts           # App lifecycle and window creation
 │   ├── preload/               # Secure context bridge (window.learnTest)
 │   ├── renderer/              # React frontend application
-│   │   ├── src/
-│   │   │   ├── components/    # Layout, Chat, Sources, Tests, Flashcards, Settings
-│   │   │   ├── stores/        # Zustand client stores
-│   │   │   ├── styles/        # Tailwind CSS v4 styling
-│   │   │   ├── App.tsx        # Application root
-│   │   │   └── main.tsx       # React DOM mount
-│   │   └── index.html         # HTML shell with CSP
+│   │   └── src/
+│   │       ├── App.tsx        # Application root, initialization, toast container
+│   │       ├── main.tsx       # React DOM mount
+│   │       ├── layout/        # Application shell: AppShell, Header, Sidebar
+│   │       ├── common/        # Shared components: CommandPalette, Prose, ToastContainer
+│   │       ├── core/          # Global Zustand stores: workspace, model, theme, toast
+│   │       ├── features/      # Feature modules (components/, store/, hooks/, services/, types/)
+│   │       │   ├── analytics/
+│   │       │   ├── chat/
+│   │       │   ├── flashcards/
+│   │       │   ├── learning/
+│   │       │   ├── notes/
+│   │       │   ├── pomodoro/
+│   │       │   ├── settings/
+│   │       │   ├── sources/
+│   │       │   ├── tests/
+│   │       │   └── workspaces/
+│   │       ├── styles/        # Tailwind CSS v4 globals, design tokens, prose, motion
+│   │       └── utils/         # Shared helpers: cn(), sound
 │   └── shared/                # Shared TypeScript contracts, DTOs, and error types
 └── tests/                     # Automated Vitest test suites
     ├── ai_routing.test.ts     # Privacy mode and model routing tests

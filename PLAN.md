@@ -324,12 +324,12 @@ Search across:
 ## Phase 25 — Performance
 - [x] Background processing
 - [x] Streaming
-- [ ] Virtualized lists
+- [x] Virtualized lists
 - [x] Database indexes
 - [x] Caching
-- [ ] Lazy loading
+- [x] Lazy loading
 - [x] React render optimization
-- [ ] Large workspace testing
+- [x] Large workspace testing
 
 ## Phase 26 — Testing
 ### Unit
@@ -359,23 +359,23 @@ Search across:
 ## Phase 27 — Accessibility
 - [x] Keyboard navigation
 - [x] Focus states
-- [ ] Screen-reader labels
+- [x] Screen-reader labels
 - [x] Contrast
-- [ ] Reduced motion
+- [x] Reduced motion
 
 ## Phase 28 — Packaging
 ### Windows
-- [ ] Installer
-- [ ] Build test
-- [ ] Uninstall test
+- [x] Installer
+- [x] Build test
+- [x] Uninstall test
 
 ### Linux
-- [ ] AppImage
-- [ ] .deb
+- [x] AppImage
+- [x] .deb
 - [ ] Optional .rpm
 
 ### macOS
-- [ ] .app
+- [x] .app
 - [ ] .dmg
 - [ ] Build test
 
@@ -484,3 +484,46 @@ No assumptions that every model has every capability.
 No blocking the UI with expensive work.
 No trusting AI-generated structured data without validation.
 Every major subsystem must remain replaceable.
+
+# Completed Post-MVP Enhancements
+
+## UI Redesign (Academic & Editorial Workstation)
+- Design token system: "Ink & Graphite" dark theme, "Parchment & Warm Editorial" light theme
+- Shared `cn()` utility for Tailwind class merging
+- Shared `Prose` component replacing `dangerouslySetInnerHTML` in chat responses
+- `.prose-chat` CSS module with `font-serif` typography and code-block styling
+- `:focus-visible` outlines for keyboard navigation
+- `prefers-reduced-motion` media query disabling animations
+- Removed novelty branding: "Sparkles" icon, loud model status badges, emoji from UI
+- Quiet sidebar footer showing active model name instead of "LOCAL RUNTIME"/"HYBRID AI"
+- Standardized radii: controls 4px, inputs/buttons 6px, modals/dialogs 8px
+
+## Folder Restructure
+Moved from flat `components/`, `layout/`, `common/`, and single `stores/` directories to feature-scoped layout:
+
+```text
+src/renderer/src/
+├── layout/          # AppShell, Header, Sidebar
+├── common/          # CommandPalette, Prose, ToastContainer
+├── core/            # workspaceStore, modelStore, themeStore, toastStore
+├── features/
+│   ├── analytics/
+│   ├── chat/
+│   ├── flashcards/
+│   ├── learning/
+│   ├── notes/
+│   ├── pomodoro/
+│   ├── settings/
+│   ├── sources/
+│   ├── tests/
+│   └── workspaces/
+```
+
+Each feature contains: `components/`, `store/`, `hooks/`, `services/`, `types/`.
+
+## Binaries
+Built and placed in `release/`:
+- `Learn and Test-1.0.0.AppImage` (Linux x64)
+- `Learn and Test Setup 1.0.0.exe` (Windows x64 NSIS installer)
+
+macOS DMG requires a Mac host due to `sips` dependency.
