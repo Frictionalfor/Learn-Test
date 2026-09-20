@@ -32,6 +32,13 @@ export class ModelRouter {
 
     if (modelIdOrKey) {
       model = this.modelRepo.get(modelIdOrKey)
+      if (!model) {
+        // Check if providerId was passed directly (e.g. 'gemini', 'ollama')
+        const providerModels = this.modelRepo.list(modelIdOrKey)
+        if (providerModels.length > 0) {
+          model = providerModels.find((m) => m.available) || providerModels[0]
+        }
+      }
     }
 
     if (!model) {
@@ -40,7 +47,17 @@ export class ModelRouter {
       if (isPrivacyMode) {
         model = allModels.find((m) => m.source === 'local' && m.available) || null
       } else {
-        model = allModels.find((m) => m.available) || null
+        // First prioritize models ready to run:
+        // 1. Ready local model (e.g. running Ollama)
+        // 2. Cloud model with an active configured credential
+        model =
+          allModels.find((m) => {
+            if (!m.available) return false
+            if (m.source === 'local') return true
+            return !!this.credRepo.getDefault(m.providerId)
+          }) ||
+          allModels.find((m) => m.available) ||
+          null
       }
     }
 

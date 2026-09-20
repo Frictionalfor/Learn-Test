@@ -14,6 +14,7 @@ export interface AdapterChatRequest {
   messages: ChatMessage[]
   temperature?: number
   maxTokens?: number
+  signal?: AbortSignal
 }
 
 export interface AdapterStreamChunk {

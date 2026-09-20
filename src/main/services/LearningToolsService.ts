@@ -1,6 +1,4 @@
 import crypto from 'crypto'
-import type { ChunkRepository } from '../database/repositories/ChunkRepository'
-import type { SourceRepository } from '../database/repositories/SourceRepository'
 import type { NoteRepository } from '../database/repositories/NoteRepository'
 import type { Retriever } from '../rag/retriever'
 import type { AIGateway } from '../ai/AIGateway'
@@ -13,8 +11,6 @@ import { createAppError } from '@shared/types/error'
 
 export class LearningToolsService {
   constructor(
-    private chunkRepo: ChunkRepository,
-    private sourceRepo: SourceRepository,
     private noteRepo: NoteRepository,
     private retriever: Retriever,
     private aiGateway: AIGateway

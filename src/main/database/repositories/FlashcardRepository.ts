@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import type { Flashcard } from '@shared/types/flashcard'
+import { createAppError } from '@shared/types/error'
 
 export class FlashcardRepository {
   constructor(private db: Database.Database) {}
@@ -46,9 +47,9 @@ export class FlashcardRepository {
         f.front,
         f.back,
         f.difficulty || null,
-        f.reviewCount,
-        f.correctCount,
-        f.incorrectCount,
+        f.reviewCount ?? 0,
+        f.correctCount ?? 0,
+        f.incorrectCount ?? 0,
         f.nextReviewAt || null,
         f.createdAt,
         f.updatedAt
@@ -71,9 +72,9 @@ export class FlashcardRepository {
           f.front,
           f.back,
           f.difficulty || null,
-          f.reviewCount,
-          f.correctCount,
-          f.incorrectCount,
+          f.reviewCount ?? 0,
+          f.correctCount ?? 0,
+          f.incorrectCount ?? 0,
           f.nextReviewAt || null,
           f.createdAt,
           f.updatedAt
@@ -86,7 +87,7 @@ export class FlashcardRepository {
   recordReview(id: string, isCorrect: boolean): Flashcard {
     const existing = this.get(id)
     if (!existing) {
-      throw new Error(`Flashcard ${id} not found`)
+      throw createAppError('DATABASE', `Flashcard ${id} not found`)
     }
 
     const now = new Date().toISOString()
@@ -94,8 +95,22 @@ export class FlashcardRepository {
     const correctCount = existing.correctCount + (isCorrect ? 1 : 0)
     const incorrectCount = existing.incorrectCount + (isCorrect ? 0 : 1)
 
-    // Simple spaced repetition interval: if correct, interval expands (e.g. 1 day, 3 days, 7 days)
-    const daysToAdd = isCorrect ? Math.min(30, Math.pow(2, existing.correctCount)) : 1
+    // SM-2 modified spaced repetition interval schedule
+    let daysToAdd = 1
+    if (isCorrect) {
+      const successfulStreak = correctCount - incorrectCount
+      if (successfulStreak <= 1) {
+        daysToAdd = 1
+      } else if (successfulStreak === 2) {
+        daysToAdd = 3
+      } else if (successfulStreak === 3) {
+        daysToAdd = 7
+      } else {
+        daysToAdd = Math.min(60, Math.round(7 * Math.pow(1.8, successfulStreak - 3)))
+      }
+    } else {
+      daysToAdd = 1
+    }
     const nextReview = new Date(Date.now() + daysToAdd * 86400000).toISOString()
 
     this.db

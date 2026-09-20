@@ -38,6 +38,7 @@ export interface Provider {
   endpoint?: string | null
   enabled: boolean
   isLocal: boolean
+  hasCredential?: boolean
   createdAt: string
   updatedAt: string
 }

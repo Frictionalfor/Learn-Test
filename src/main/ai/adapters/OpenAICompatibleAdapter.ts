@@ -119,16 +119,27 @@ export class OpenAICompatibleAdapter implements AIProvider {
     }
   }
 
+  private resolveModelName(modelId?: string): string {
+    if (!modelId) {
+      if (this.type === 'openrouter') return 'anthropic/claude-3.5-sonnet'
+      if (this.type === 'lmstudio') return 'default'
+      return 'gpt-4o'
+    }
+    const clean = modelId.replace(/^[^:]+:/, '')
+    return clean || 'gpt-4o'
+  }
+
   async chat(
     request: AdapterChatRequest,
     config: ProviderConnectionConfig
   ): Promise<string> {
     const endpoint = this.getEndpoint(config)
+    const model = this.resolveModelName(request.modelId)
     const res = await fetch(`${endpoint}/chat/completions`, {
       method: 'POST',
       headers: this.getHeaders(config),
       body: JSON.stringify({
-        model: request.modelId,
+        model,
         messages: request.messages,
         temperature: request.temperature ?? 0.7,
         max_tokens: request.maxTokens,
@@ -153,16 +164,18 @@ export class OpenAICompatibleAdapter implements AIProvider {
     config: ProviderConnectionConfig
   ): AsyncIterable<AdapterStreamChunk> {
     const endpoint = this.getEndpoint(config)
+    const model = this.resolveModelName(request.modelId)
     const res = await fetch(`${endpoint}/chat/completions`, {
       method: 'POST',
       headers: this.getHeaders(config),
       body: JSON.stringify({
-        model: request.modelId,
+        model,
         messages: request.messages,
         temperature: request.temperature ?? 0.7,
         max_tokens: request.maxTokens,
         stream: true
-      })
+      }),
+      signal: request.signal
     })
 
     if (!res.ok || !res.body) {

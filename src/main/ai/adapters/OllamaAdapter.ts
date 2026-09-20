@@ -12,128 +12,172 @@ export class OllamaAdapter implements AIProvider {
   readonly type = 'ollama' as const
   readonly isLocal = true
 
-  private getEndpoint(config: ProviderConnectionConfig): string {
-    let ep = config.endpoint || 'http://127.0.0.1:11434'
+  private normalizeUrl(url: string): string {
+    let ep = (url || 'http://127.0.0.1:11434').trim()
+    if (!ep.startsWith('http://') && !ep.startsWith('https://')) {
+      ep = `http://${ep}`
+    }
     return ep.replace(/\/+$/, '')
   }
 
+  private getCandidateEndpoints(config: ProviderConnectionConfig): string[] {
+    const list: string[] = []
+    if (config.endpoint) {
+      list.push(this.normalizeUrl(config.endpoint))
+    }
+    list.push('http://127.0.0.1:11434')
+    list.push('http://localhost:11434')
+    return Array.from(new Set(list))
+  }
+
   async testConnection(config: ProviderConnectionConfig): Promise<ConnectionResult> {
-    const endpoint = this.getEndpoint(config)
-    try {
-      const res = await fetch(`${endpoint}/api/tags`, {
-        method: 'GET',
-        signal: AbortSignal.timeout(4000)
-      })
-      if (!res.ok) {
-        return {
-          success: false,
-          message: `Ollama returned status ${res.status}`
+    const candidates = this.getCandidateEndpoints(config)
+    let lastError: unknown = null
+
+    for (const endpoint of candidates) {
+      try {
+        const res = await fetch(`${endpoint}/api/tags`, {
+          method: 'GET',
+          signal: AbortSignal.timeout(3000)
+        })
+        if (res.ok) {
+          const data = (await res.json()) as { models?: { name: string }[] }
+          const count = data.models?.length || 0
+          return {
+            success: true,
+            message: `Connected to Ollama at ${endpoint}. ${count} local model(s) detected.`,
+            modelsFound: count
+          }
         }
+      } catch (err) {
+        lastError = err
       }
-      const data = (await res.json()) as { models?: { name: string }[] }
-      const count = data.models?.length || 0
-      return {
-        success: true,
-        message: `Connected successfully. ${count} local model(s) detected.`,
-        modelsFound: count
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err)
-      return {
-        success: false,
-        message: `Could not reach Ollama at ${endpoint} (${msg}). Ensure Ollama is running.`
-      }
+    }
+
+    const msg = lastError instanceof Error ? lastError.message : String(lastError || 'Unreachable')
+    return {
+      success: false,
+      message: `Could not reach Ollama at candidate endpoints (${msg}). Ensure Ollama is running ('ollama serve').`
     }
   }
 
   async listModels(config: ProviderConnectionConfig): Promise<Model[]> {
-    const endpoint = this.getEndpoint(config)
-    try {
-      const res = await fetch(`${endpoint}/api/tags`, {
-        method: 'GET',
-        signal: AbortSignal.timeout(4000)
-      })
-      if (!res.ok) return []
-      const data = (await res.json()) as {
-        models?: {
-          name: string
-          details?: { parameter_size?: string; family?: string }
-        }[]
-      }
-      if (!data.models) return []
+    const candidates = this.getCandidateEndpoints(config)
 
-      return data.models.map((m) => ({
-        id: `ollama:${m.name}`,
-        providerId: this.id,
-        modelId: m.name,
-        displayName: `${m.name} (Local)`,
-        source: 'local' as const,
-        capabilities: {
-          chat: true,
-          streaming: true,
-          vision: m.name.toLowerCase().includes('vision') || m.name.toLowerCase().includes('llava'),
-          embeddings: true,
-          tools: false,
-          structuredOutput: true
-        },
-        available: true
-      }))
-    } catch {
-      return []
+    for (const endpoint of candidates) {
+      try {
+        const res = await fetch(`${endpoint}/api/tags`, {
+          method: 'GET',
+          signal: AbortSignal.timeout(3000)
+        })
+        if (!res.ok) continue
+
+        const data = (await res.json()) as {
+          models?: {
+            name: string
+            details?: { parameter_size?: string; family?: string }
+          }[]
+        }
+        if (!data.models || data.models.length === 0) continue
+
+        return data.models.map((m) => ({
+          id: `ollama:${m.name}`,
+          providerId: this.id,
+          modelId: m.name,
+          displayName: `${m.name} (Local)`,
+          source: 'local' as const,
+          capabilities: {
+            chat: true,
+            streaming: true,
+            vision: m.name.toLowerCase().includes('vision') || m.name.toLowerCase().includes('llava'),
+            embeddings: true,
+            tools: false,
+            structuredOutput: true
+          },
+          available: true
+        }))
+      } catch {
+        // try next candidate
+      }
     }
+
+    return []
   }
 
   async chat(
     request: AdapterChatRequest,
     config: ProviderConnectionConfig
   ): Promise<string> {
-    const endpoint = this.getEndpoint(config)
-    const res = await fetch(`${endpoint}/api/chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: request.modelId,
-        messages: request.messages,
-        stream: false,
-        options: {
-          temperature: request.temperature ?? 0.7
-        }
-      }),
-      signal: AbortSignal.timeout(60000)
-    })
+    const candidates = this.getCandidateEndpoints(config)
+    let lastErr: Error | null = null
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '')
-      throw new Error(`Ollama error (${res.status}): ${errText || res.statusText}`)
+    for (const endpoint of candidates) {
+      try {
+        const res = await fetch(`${endpoint}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: request.modelId,
+            messages: request.messages,
+            stream: false,
+            options: {
+              temperature: request.temperature ?? 0.7
+            }
+          }),
+          signal: AbortSignal.timeout(90000)
+        })
+
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '')
+          throw new Error(`Ollama error (${res.status}): ${errText || res.statusText}`)
+        }
+
+        const data = (await res.json()) as { message?: { content: string } }
+        return data.message?.content || ''
+      } catch (err: unknown) {
+        lastErr = err instanceof Error ? err : new Error(String(err))
+      }
     }
 
-    const data = (await res.json()) as { message?: { content: string } }
-    return data.message?.content || ''
+    throw lastErr || new Error('Failed to reach Ollama chat endpoint')
   }
 
   async *streamChat(
     request: AdapterChatRequest,
     config: ProviderConnectionConfig
   ): AsyncIterable<AdapterStreamChunk> {
-    const endpoint = this.getEndpoint(config)
-    const res = await fetch(`${endpoint}/api/chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: request.modelId,
-        messages: request.messages,
-        stream: true,
-        options: {
-          temperature: request.temperature ?? 0.7
-        }
-      })
-    })
+    const candidates = this.getCandidateEndpoints(config)
+    let res: Response | null = null
+    let lastErr: string = ''
 
-    if (!res.ok || !res.body) {
-      const errText = await res.text().catch(() => '')
+    for (const endpoint of candidates) {
+      try {
+        const response = await fetch(`${endpoint}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: request.modelId,
+            messages: request.messages,
+            stream: true,
+            options: {
+              temperature: request.temperature ?? 0.7
+            }
+          }),
+          signal: request.signal
+        })
+        if (response.ok && response.body) {
+          res = response
+          break
+        }
+      } catch (err) {
+        lastErr = err instanceof Error ? err.message : String(err)
+      }
+    }
+
+    if (!res || !res.body) {
       yield {
         type: 'error',
-        error: `Ollama error (${res.status}): ${errText || res.statusText}`
+        error: `Ollama connection failed: ${lastErr || 'Could not connect to Ollama runtime'}`
       }
       return
     }

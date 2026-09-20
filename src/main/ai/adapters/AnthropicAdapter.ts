@@ -118,7 +118,7 @@ export class AnthropicAdapter implements AIProvider {
       method: 'POST',
       headers: this.getHeaders(config),
       body: JSON.stringify({
-        model: request.modelId || 'claude-3-5-sonnet-20241022',
+        model: request.modelId.replace(/^anthropic:/, '') || 'claude-3-5-sonnet-20241022',
         max_tokens: request.maxTokens || 4096,
         system: systemMsg?.content,
         messages: userAndAssistantMsgs,
@@ -158,13 +158,14 @@ export class AnthropicAdapter implements AIProvider {
       method: 'POST',
       headers: this.getHeaders(config),
       body: JSON.stringify({
-        model: request.modelId || 'claude-3-5-sonnet-20241022',
+        model: request.modelId.replace(/^anthropic:/, '') || 'claude-3-5-sonnet-20241022',
         max_tokens: request.maxTokens || 4096,
         system: systemMsg?.content,
         messages: userAndAssistantMsgs,
         temperature: request.temperature ?? 0.7,
         stream: true
-      })
+      }),
+      signal: request.signal
     })
 
     if (!res.ok || !res.body) {

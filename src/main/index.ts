@@ -50,17 +50,35 @@ function createWindow(): void {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false // Required for custom preload script
+      sandbox: true
     }
   })
 
-  mainWindow.on('ready-to-show', () => {
+  mainWindow.once('ready-to-show', () => {
     mainWindow?.show()
   })
 
-  // Open external links in default browser
+  // Safety fallback: ensure window is displayed if ready-to-show is delayed
+  setTimeout(() => {
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+      mainWindow.show()
+    }
+  }, 1000)
+
+  mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
+    console.error(`Failed to load ${validatedURL}: [${errorCode}] ${errorDescription}`)
+  })
+
+  // Open external links in default browser (strictly http/https only)
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    try {
+      const parsed = new URL(details.url)
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        shell.openExternal(details.url)
+      }
+    } catch {
+      // Ignore malformed URLs
+    }
     return { action: 'deny' }
   })
 
@@ -138,8 +156,6 @@ app.whenReady().then(async () => {
     credStorage
   )
   const learningToolsService = new LearningToolsService(
-    chunkRepo,
-    sourceRepo,
     noteRepo,
     retriever,
     aiGateway

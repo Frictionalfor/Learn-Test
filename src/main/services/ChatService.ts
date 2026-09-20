@@ -129,7 +129,8 @@ Important rules:
   }
 
   async *streamMessage(
-    request: ChatRequest
+    request: ChatRequest,
+    signal?: AbortSignal
   ): AsyncIterable<ChatChunk & { response?: ChatResponse }> {
     const userMsgId = crypto.randomUUID()
 
@@ -167,7 +168,7 @@ Important rules:
 
     // 4. Stream from AI Gateway
     const stream = this.aiGateway.streamChat(
-      { modelId: '', messages, temperature: 0.7 },
+      { modelId: '', messages, temperature: 0.7, signal },
       request.modelId,
       request.useLocalOnly
     )

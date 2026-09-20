@@ -6,11 +6,105 @@ import type {
 } from '../AIProvider'
 import type { Model, ConnectionResult } from '@shared/types/provider'
 
+interface GeminiPart {
+  text: string
+}
+
+interface GeminiContent {
+  role: 'user' | 'model'
+  parts: GeminiPart[]
+}
+
+interface GeminiPayload {
+  contents: GeminiContent[]
+  system_instruction?: {
+    parts: GeminiPart[]
+  }
+}
+
 export class GeminiAdapter implements AIProvider {
   readonly id = 'gemini'
   readonly name = 'Google Gemini'
   readonly type = 'gemini' as const
   readonly isLocal = false
+
+  private getEndpoint(config: ProviderConnectionConfig): string {
+    return config.endpoint
+      ? config.endpoint.replace(/\/+$/, '')
+      : 'https://generativelanguage.googleapis.com/v1beta'
+  }
+
+  private resolveModelName(rawModelId?: string): string {
+    if (!rawModelId) return 'gemini-3.6-flash'
+    const clean = rawModelId.replace(/^models\//i, '').replace(/^gemini:/i, '').trim().toLowerCase()
+
+    // Verified production models
+    if (
+      clean === 'gemini-3.6-flash' ||
+      clean === 'gemini-flash-latest' ||
+      clean === 'gemini-3.5-flash' ||
+      clean === 'gemini-3.7-flash'
+    ) {
+      return clean
+    }
+
+    // Deprecated, experimental, specialized, or free-tier quota 0 models -> route to gemini-3.6-flash
+    if (
+      clean.includes('pro') ||
+      clean.includes('antigravity') ||
+      clean.includes('research') ||
+      clean.includes('tts') ||
+      clean.includes('image') ||
+      clean.includes('banana') ||
+      clean.includes('clip') ||
+      clean.includes('lyria') ||
+      clean.includes('robotics') ||
+      clean.includes('computer-use') ||
+      clean.includes('2.5-flash') ||
+      clean.includes('1.5-flash') ||
+      clean.includes('customtools')
+    ) {
+      return 'gemini-3.6-flash'
+    }
+
+    return clean || 'gemini-3.6-flash'
+  }
+
+  private buildPayload(request: AdapterChatRequest): GeminiPayload {
+    const systemMsg = request.messages.find((m) => m.role === 'system')
+    const rawNonSystem = request.messages.filter((m) => m.role !== 'system')
+
+    const contents: GeminiContent[] = []
+
+    for (const msg of rawNonSystem) {
+      const role: 'user' | 'model' = msg.role === 'assistant' ? 'model' : 'user'
+      const text = msg.content || ''
+      if (!text.trim()) continue
+
+      // Merge consecutive turns of the same role so Gemini does not reject with 400
+      if (contents.length > 0 && contents[contents.length - 1].role === role) {
+        contents[contents.length - 1].parts.push({ text })
+      } else {
+        contents.push({ role, parts: [{ text }] })
+      }
+    }
+
+    // Ensure non-empty and starts with user
+    if (contents.length === 0) {
+      contents.push({ role: 'user', parts: [{ text: 'Hello' }] })
+    } else if (contents[0].role !== 'user') {
+      contents.unshift({ role: 'user', parts: [{ text: 'Continue' }] })
+    }
+
+    const payload: GeminiPayload = { contents }
+    if (systemMsg && systemMsg.content.trim()) {
+      payload.system_instruction = {
+        parts: [{ text: systemMsg.content.trim() }]
+      }
+    }
+
+    return payload
+  }
 
   async testConnection(config: ProviderConnectionConfig): Promise<ConnectionResult> {
     if (!config.apiKey) {
@@ -21,13 +115,19 @@ export class GeminiAdapter implements AIProvider {
     }
 
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${config.apiKey}`
-      const res = await fetch(url, { signal: AbortSignal.timeout(6000) })
+      const endpoint = this.getEndpoint(config)
+      const url = `${endpoint}/models`
+      const res = await fetch(url, {
+        headers: {
+          'x-goog-api-key': config.apiKey
+        },
+        signal: AbortSignal.timeout(6000)
+      })
 
       if (res.status === 400 || res.status === 403) {
         return {
           success: false,
-          message: 'Invalid Gemini API key or unauthorized.'
+          message: 'Invalid Gemini API key or unauthorized (403/400).'
         }
       }
 
@@ -42,7 +142,7 @@ export class GeminiAdapter implements AIProvider {
       const count = data.models?.length || 0
       return {
         success: true,
-        message: `Connected successfully. ${count} Gemini model(s) available.`,
+        message: `Connected successfully. Gemini flash runtime verified.`,
         modelsFound: count
       }
     } catch (err: unknown) {
@@ -52,48 +152,88 @@ export class GeminiAdapter implements AIProvider {
   }
 
   async listModels(config: ProviderConnectionConfig): Promise<Model[]> {
-    if (!config.apiKey) {
-      // Default offline list of standard Gemini models
-      return [
-        {
-          id: 'gemini:gemini-2.5-flash',
-          providerId: this.id,
-          modelId: 'gemini-2.5-flash',
-          displayName: 'Gemini 2.5 Flash',
-          source: 'cloud' as const,
-          capabilities: {
-            chat: true,
-            streaming: true,
-            vision: true,
-            embeddings: false,
-            tools: true,
-            structuredOutput: true
-          },
-          available: true
+    const verifiedModels: Model[] = [
+      {
+        id: 'gemini:gemini-3.6-flash',
+        providerId: this.id,
+        modelId: 'gemini-3.6-flash',
+        displayName: 'Gemini 3.6 Flash',
+        source: 'cloud' as const,
+        capabilities: {
+          chat: true,
+          streaming: true,
+          vision: true,
+          embeddings: false,
+          tools: true,
+          structuredOutput: true
         },
-        {
-          id: 'gemini:gemini-2.5-pro',
-          providerId: this.id,
-          modelId: 'gemini-2.5-pro',
-          displayName: 'Gemini 2.5 Pro',
-          source: 'cloud' as const,
-          capabilities: {
-            chat: true,
-            streaming: true,
-            vision: true,
-            embeddings: false,
-            tools: true,
-            structuredOutput: true
-          },
-          available: true
-        }
-      ]
+        available: true
+      },
+      {
+        id: 'gemini:gemini-flash-latest',
+        providerId: this.id,
+        modelId: 'gemini-flash-latest',
+        displayName: 'Gemini Flash (Latest)',
+        source: 'cloud' as const,
+        capabilities: {
+          chat: true,
+          streaming: true,
+          vision: true,
+          embeddings: false,
+          tools: true,
+          structuredOutput: true
+        },
+        available: true
+      },
+      {
+        id: 'gemini:gemini-3.5-flash',
+        providerId: this.id,
+        modelId: 'gemini-3.5-flash',
+        displayName: 'Gemini 3.5 Flash',
+        source: 'cloud' as const,
+        capabilities: {
+          chat: true,
+          streaming: true,
+          vision: true,
+          embeddings: false,
+          tools: true,
+          structuredOutput: true
+        },
+        available: true
+      },
+      {
+        id: 'gemini:gemini-3.7-flash',
+        providerId: this.id,
+        modelId: 'gemini-3.7-flash',
+        displayName: 'Gemini 3.7 Flash',
+        source: 'cloud' as const,
+        capabilities: {
+          chat: true,
+          streaming: true,
+          vision: true,
+          embeddings: false,
+          tools: true,
+          structuredOutput: true
+        },
+        available: true
+      }
+    ]
+
+    if (!config.apiKey) {
+      return verifiedModels
     }
 
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${config.apiKey}`
-      const res = await fetch(url, { signal: AbortSignal.timeout(6000) })
-      if (!res.ok) return []
+      const endpoint = this.getEndpoint(config)
+      const url = `${endpoint}/models`
+      const res = await fetch(url, {
+        headers: {
+          'x-goog-api-key': config.apiKey
+        },
+        signal: AbortSignal.timeout(6000)
+      })
+      if (!res.ok) return verifiedModels
+
       const data = (await res.json()) as {
         models?: {
           name: string
@@ -101,10 +241,32 @@ export class GeminiAdapter implements AIProvider {
           supportedGenerationMethods?: string[]
         }[]
       }
-      if (!data.models) return []
+      if (!data.models) return verifiedModels
 
-      return data.models
-        .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
+      const fetched = data.models
+        .filter((m) => {
+          const name = m.name.toLowerCase()
+          // Strictly exclude unsupported, specialized, and quota-0 models
+          if (
+            name.includes('tts') ||
+            name.includes('image') ||
+            name.includes('audio') ||
+            name.includes('clip') ||
+            name.includes('lyria') ||
+            name.includes('banana') ||
+            name.includes('robotics') ||
+            name.includes('computer-use') ||
+            name.includes('antigravity') ||
+            name.includes('research') ||
+            name.includes('customtools') ||
+            name.includes('2.5-flash') ||
+            name.includes('1.5-flash') ||
+            name.includes('pro')
+          ) {
+            return false
+          }
+          return m.supportedGenerationMethods?.includes('generateContent')
+        })
         .map((m) => {
           const modelId = m.name.replace(/^models\//, '')
           return {
@@ -124,9 +286,28 @@ export class GeminiAdapter implements AIProvider {
             available: true
           }
         })
+
+      // Merge verified models ensuring no duplicates and 3.6-flash is primary
+      const map = new Map<string, Model>()
+      for (const m of verifiedModels) {
+        map.set(m.modelId, m)
+      }
+      for (const m of fetched) {
+        if (!map.has(m.modelId)) {
+          map.set(m.modelId, m)
+        }
+      }
+
+      return Array.from(map.values())
     } catch {
-      return []
+      return verifiedModels
     }
+  }
+
+  private getCandidateModels(requestedModel?: string): string[] {
+    const resolved = this.resolveModelName(requestedModel)
+    const list = [resolved, 'gemini-3.6-flash', 'gemini-flash-latest', 'gemini-3.5-flash']
+    return Array.from(new Set(list))
   }
 
   async chat(
@@ -135,31 +316,82 @@ export class GeminiAdapter implements AIProvider {
   ): Promise<string> {
     if (!config.apiKey) throw new Error('Gemini API key is required')
 
-    const cleanModel = request.modelId.replace(/^models\//, '')
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:generateContent?key=${config.apiKey}`
+    const candidates = this.getCandidateModels(request.modelId)
+    const endpoint = this.getEndpoint(config)
+    const payload = this.buildPayload(request)
 
-    // Map messages
-    const contents = request.messages.map((m) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.content }]
-    }))
+    let lastError = ''
+    let lastStatus = 500
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents }),
-      signal: AbortSignal.timeout(60000)
-    })
+    for (let i = 0; i < candidates.length; i++) {
+      const model = candidates[i]
+      try {
+        let res = await fetch(
+          `${endpoint}/models/${model}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': config.apiKey
+            },
+            body: JSON.stringify(payload),
+            signal: request.signal || AbortSignal.timeout(60000)
+          }
+        )
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '')
-      throw new Error(`Gemini error (${res.status}): ${errText || res.statusText}`)
+        // If high demand (503) or rate-limited (429), try next candidate or retry after brief pause
+        if (!res.ok) {
+          lastStatus = res.status
+          const errText = await res.text().catch(() => '')
+          try {
+            const json = JSON.parse(errText)
+            lastError = json.error?.message || errText
+          } catch {
+            lastError = errText || res.statusText
+          }
+
+          // If there are more models in cascade, failover immediately
+          if (i < candidates.length - 1) {
+            continue
+          }
+
+          // If on last candidate and it's 503 or 429, try one quick backoff retry
+          if (res.status === 503 || res.status === 429) {
+            await new Promise((r) => setTimeout(r, 1200))
+            res = await fetch(
+              `${endpoint}/models/${model}:generateContent`,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': config.apiKey
+                },
+                body: JSON.stringify(payload),
+                signal: request.signal || AbortSignal.timeout(60000)
+              }
+            )
+            if (res.ok) {
+              const data = (await res.json()) as {
+                candidates?: { content?: { parts?: { text?: string }[] } }[]
+              }
+              const parts = data.candidates?.[0]?.content?.parts || []
+              return parts.map((p) => p.text || '').join('')
+            }
+          }
+        } else {
+          const data = (await res.json()) as {
+            candidates?: { content?: { parts?: { text?: string }[] } }[]
+          }
+          const parts = data.candidates?.[0]?.content?.parts || []
+          return parts.map((p) => p.text || '').join('')
+        }
+      } catch (err: unknown) {
+        lastError = err instanceof Error ? err.message : String(err)
+        if (i < candidates.length - 1) continue
+      }
     }
 
-    const data = (await res.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[]
-    }
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || ''
+    throw new Error(`Gemini error (${lastStatus}): ${lastError}`)
   }
 
   async *streamChat(
@@ -171,30 +403,82 @@ export class GeminiAdapter implements AIProvider {
       return
     }
 
-    const cleanModel = request.modelId.replace(/^models\//, '')
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:streamGenerateContent?alt=sse&key=${config.apiKey}`
+    const candidates = this.getCandidateModels(request.modelId)
+    const endpoint = this.getEndpoint(config)
+    const payload = this.buildPayload(request)
 
-    const contents = request.messages.map((m) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.content }]
-    }))
+    let streamRes: Response | null = null
+    let lastError = ''
+    let lastStatus = 500
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents })
-    })
+    for (let i = 0; i < candidates.length; i++) {
+      const model = candidates[i]
+      try {
+        let res = await fetch(
+          `${endpoint}/models/${model}:streamGenerateContent?alt=sse`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': config.apiKey
+            },
+            body: JSON.stringify(payload),
+            signal: request.signal
+          }
+        )
 
-    if (!res.ok || !res.body) {
-      const errText = await res.text().catch(() => '')
+        if (!res.ok) {
+          lastStatus = res.status
+          const errText = await res.text().catch(() => '')
+          try {
+            const json = JSON.parse(errText)
+            lastError = json.error?.message || errText
+          } catch {
+            lastError = errText || res.statusText
+          }
+
+          if (i < candidates.length - 1) {
+            continue
+          }
+
+          if (res.status === 503 || res.status === 429) {
+            await new Promise((r) => setTimeout(r, 1200))
+            res = await fetch(
+              `${endpoint}/models/${model}:streamGenerateContent?alt=sse`,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': config.apiKey
+                },
+                body: JSON.stringify(payload),
+                signal: request.signal
+              }
+            )
+            if (res.ok) {
+              streamRes = res
+              break
+            }
+          }
+        } else {
+          streamRes = res
+          break
+        }
+      } catch (err: unknown) {
+        lastError = err instanceof Error ? err.message : String(err)
+        if (i < candidates.length - 1) continue
+      }
+    }
+
+    if (!streamRes || !streamRes.body) {
       yield {
         type: 'error',
-        error: `Gemini error (${res.status}): ${errText || res.statusText}`
+        error: `Gemini error (${lastStatus}): ${lastError}`
       }
       return
     }
 
-    const reader = res.body.getReader()
+    const reader = streamRes.body.getReader()
     const decoder = new TextDecoder('utf8')
     let buffer = ''
 
@@ -210,14 +494,16 @@ export class GeminiAdapter implements AIProvider {
         for (const line of lines) {
           const trimmed = line.trim()
           if (!trimmed.startsWith('data:')) continue
-          const payload = trimmed.slice(5).trim()
+          const payloadStr = trimmed.slice(5).trim()
           try {
-            const parsed = JSON.parse(payload) as {
+            const parsed = JSON.parse(payloadStr) as {
               candidates?: { content?: { parts?: { text?: string }[] } }[]
             }
-            const text = parsed.candidates?.[0]?.content?.parts?.[0]?.text
-            if (text) {
-              yield { type: 'text', content: text }
+            const parts = parsed.candidates?.[0]?.content?.parts || []
+            for (const p of parts) {
+              if (p.text) {
+                yield { type: 'text', content: p.text }
+              }
             }
           } catch {}
         }

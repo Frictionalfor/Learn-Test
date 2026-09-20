@@ -54,9 +54,12 @@ export interface FileSelectionResult {
 export interface LearnTestAPI {
   workspace: {
     list: () => Promise<Workspace[]>
+    listArchived: () => Promise<Workspace[]>
     get: (id: string) => Promise<Workspace | null>
     create: (dto: CreateWorkspaceDTO) => Promise<Workspace>
     update: (id: string, dto: UpdateWorkspaceDTO) => Promise<Workspace>
+    archive: (id: string) => Promise<Workspace>
+    restore: (id: string) => Promise<Workspace>
     delete: (id: string) => Promise<boolean>
     stats: (id: string) => Promise<WorkspaceStats>
     getSettings: (id: string) => Promise<WorkspaceModelSettings | null>
@@ -67,6 +70,7 @@ export interface LearnTestAPI {
     get: (id: string) => Promise<Source | null>
     selectFile: () => Promise<FileSelectionResult>
     import: (dto: ImportSourceDTO) => Promise<Source>
+    reindex: (id: string) => Promise<Source>
     delete: (id: string) => Promise<boolean>
   }
   ai: {

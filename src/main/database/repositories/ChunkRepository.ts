@@ -152,4 +152,20 @@ export class ChunkRepository {
       return fallback
     }
   }
+
+  deleteBySource(sourceId: string): void {
+    const chunks = this.listBySource(sourceId)
+    const chunkIds = chunks.map((c) => c.id)
+    if (chunkIds.length === 0) return
+
+    const tx = this.db.transaction(() => {
+      this.db.prepare('DELETE FROM document_chunks WHERE source_id = ?').run(sourceId)
+      const deleteFts = this.db.prepare('DELETE FROM chunks_fts WHERE chunk_id = ?')
+      for (const cid of chunkIds) {
+        deleteFts.run(cid)
+      }
+    })
+    tx()
+  }
 }
+

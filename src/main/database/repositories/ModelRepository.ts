@@ -18,7 +18,17 @@ export class ModelRepository {
       sql += ' WHERE provider_id = ?'
       params.push(providerId)
     }
-    sql += ' ORDER BY source ASC, display_name ASC'
+    sql += ` ORDER BY source ASC,
+             CASE
+               WHEN model_id LIKE '%3.6-flash%' THEN 0
+               WHEN model_id LIKE '%flash-latest%' THEN 1
+               WHEN model_id LIKE '%3.5-flash%' THEN 2
+               WHEN model_id LIKE '%3.7-flash%' THEN 3
+               WHEN model_id LIKE '%gpt-4o%' THEN 4
+               WHEN model_id LIKE '%sonnet%' THEN 5
+               ELSE 10
+             END,
+             display_name ASC`
 
     const rows = this.db.prepare(sql).all(...params) as {
       id: string
@@ -63,7 +73,7 @@ export class ModelRepository {
     })
   }
 
-  get(id: string): Model | null {
+  get(idOrModelId: string): Model | null {
     const row = this.db
       .prepare(
         `SELECT id, provider_id as providerId, model_id as modelId,
@@ -72,9 +82,9 @@ export class ModelRepository {
                 available = 1 as available,
                 created_at as createdAt, updated_at as updatedAt
          FROM models
-         WHERE id = ?`
+         WHERE id = ? OR model_id = ?`
       )
-      .get(id) as
+      .get(idOrModelId, idOrModelId) as
       | {
           id: string
           providerId: string

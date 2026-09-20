@@ -7,6 +7,7 @@ import type {
   CreateWorkspaceDTO,
   UpdateWorkspaceDTO
 } from '@shared/types/workspace'
+import { createAppError } from '@shared/types/error'
 
 export class WorkspaceRepository {
   constructor(private db: Database.Database) {}
@@ -69,7 +70,7 @@ export class WorkspaceRepository {
   update(id: string, dto: UpdateWorkspaceDTO): Workspace {
     const existing = this.get(id)
     if (!existing) {
-      throw new Error(`Workspace ${id} not found`)
+      throw createAppError('DATABASE', `Workspace ${id} not found`)
     }
 
     const now = new Date().toISOString()
@@ -95,6 +96,43 @@ export class WorkspaceRepository {
       color,
       updatedAt: now
     }
+  }
+
+  archive(id: string): Workspace {
+    const existing = this.get(id)
+    if (!existing) {
+      throw createAppError('DATABASE', `Workspace ${id} not found`)
+    }
+    const now = new Date().toISOString()
+    this.db
+      .prepare('UPDATE workspaces SET archived_at = ?, updated_at = ? WHERE id = ?')
+      .run(now, now, id)
+    return { ...existing, archivedAt: now, updatedAt: now }
+  }
+
+  restore(id: string): Workspace {
+    const existing = this.get(id)
+    if (!existing) {
+      throw createAppError('DATABASE', `Workspace ${id} not found`)
+    }
+    const now = new Date().toISOString()
+    this.db
+      .prepare('UPDATE workspaces SET archived_at = NULL, updated_at = ? WHERE id = ?')
+      .run(now, id)
+    return { ...existing, archivedAt: null, updatedAt: now }
+  }
+
+  listArchived(): Workspace[] {
+    const rows = this.db
+      .prepare(
+        `SELECT id, name, description, icon, color,
+                created_at as createdAt, updated_at as updatedAt, archived_at as archivedAt
+         FROM workspaces
+         WHERE archived_at IS NOT NULL
+         ORDER BY updated_at DESC`
+      )
+      .all() as Workspace[]
+    return rows
   }
 
   delete(id: string): boolean {

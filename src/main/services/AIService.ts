@@ -12,7 +12,8 @@ import type {
   Credential,
   ConnectionResult,
   SaveCredentialDTO,
-  ConfigureProviderDTO
+  ConfigureProviderDTO,
+  ProviderType
 } from '@shared/types/provider'
 import { createAppError } from '@shared/types/error'
 
@@ -28,7 +29,43 @@ export class AIService {
   ) {}
 
   listProviders(): Provider[] {
-    return this.providerRepo.list()
+    const existing = this.providerRepo.list()
+    const builtInDefaults: { id: string; name: string; type: ProviderType; endpoint: string; isLocal: boolean }[] = [
+      { id: 'ollama', name: 'Ollama', type: 'ollama', endpoint: 'http://127.0.0.1:11434', isLocal: true },
+      { id: 'lmstudio', name: 'LM Studio', type: 'lmstudio', endpoint: 'http://127.0.0.1:1234/v1', isLocal: true },
+      { id: 'gemini', name: 'Google Gemini', type: 'gemini', endpoint: 'https://generativelanguage.googleapis.com/v1beta', isLocal: false },
+      { id: 'openai', name: 'OpenAI', type: 'openai', endpoint: 'https://api.openai.com/v1', isLocal: false },
+      { id: 'anthropic', name: 'Anthropic Claude', type: 'anthropic', endpoint: 'https://api.anthropic.com/v1', isLocal: false },
+      { id: 'openrouter', name: 'OpenRouter', type: 'openrouter', endpoint: 'https://openrouter.ai/api/v1', isLocal: false }
+    ]
+
+    for (const b of builtInDefaults) {
+      const match = existing.find((p) => p.id === b.id)
+      if (!match) {
+        const created = this.providerRepo.upsert({
+          id: b.id,
+          name: b.name,
+          type: b.type,
+          endpoint: b.endpoint,
+          enabled: true,
+          isLocal: b.isLocal
+        })
+        existing.push(created)
+      } else if (!match.endpoint) {
+        // Automatically populate missing default endpoint
+        const updated = this.providerRepo.upsert({
+          ...match,
+          endpoint: b.endpoint
+        })
+        const idx = existing.indexOf(match)
+        if (idx !== -1) existing[idx] = updated
+      }
+    }
+
+    return existing.map((p) => ({
+      ...p,
+      hasCredential: p.isLocal ? true : !!this.credRepo.getDefault(p.id)
+    }))
   }
 
   configureProvider(dto: ConfigureProviderDTO): Provider {
@@ -98,13 +135,18 @@ export class AIService {
     const secureRef = this.credStorage.encrypt(dto.apiKey.trim())
     const credId = crypto.randomUUID()
 
-    return this.credRepo.create({
+    const cred = this.credRepo.create({
       id: credId,
       providerId: dto.providerId,
       name: dto.name.trim() || 'Default Key',
       secureReference: secureRef,
       isDefault: dto.isDefault ?? true
     })
+
+    // Automatically trigger connection test and model discovery
+    this.testConnection(dto.providerId).catch(() => {})
+
+    return cred
   }
 
   deleteCredential(id: string): boolean {

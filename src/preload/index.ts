@@ -23,10 +23,13 @@ import type { SummaryRequest, ExplainRequest } from '@shared/types/learning'
 const api: LearnTestAPI = {
   workspace: {
     list: () => ipcRenderer.invoke('workspace:list'),
+    listArchived: () => ipcRenderer.invoke('workspace:listArchived'),
     get: (id: string) => ipcRenderer.invoke('workspace:get', id),
     create: (dto: CreateWorkspaceDTO) => ipcRenderer.invoke('workspace:create', dto),
     update: (id: string, dto: UpdateWorkspaceDTO) =>
       ipcRenderer.invoke('workspace:update', id, dto),
+    archive: (id: string) => ipcRenderer.invoke('workspace:archive', id),
+    restore: (id: string) => ipcRenderer.invoke('workspace:restore', id),
     delete: (id: string) => ipcRenderer.invoke('workspace:delete', id),
     stats: (id: string) => ipcRenderer.invoke('workspace:stats', id),
     getSettings: (id: string) => ipcRenderer.invoke('workspace:getSettings', id),
@@ -38,6 +41,7 @@ const api: LearnTestAPI = {
     get: (id: string) => ipcRenderer.invoke('source:get', id),
     selectFile: () => ipcRenderer.invoke('source:selectFile'),
     import: (dto: ImportSourceDTO) => ipcRenderer.invoke('source:import', dto),
+    reindex: (id: string) => ipcRenderer.invoke('source:reindex', id),
     delete: (id: string) => ipcRenderer.invoke('source:delete', id)
   },
   ai: {

@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import type { Note } from '@shared/types/note'
+import { createAppError } from '@shared/types/error'
 
 export class NoteRepository {
   constructor(private db: Database.Database) {}
@@ -40,7 +41,7 @@ export class NoteRepository {
 
   update(id: string, title?: string, content?: string): Note {
     const existing = this.get(id)
-    if (!existing) throw new Error(`Note ${id} not found`)
+    if (!existing) throw createAppError('DATABASE', `Note ${id} not found`)
 
     const now = new Date().toISOString()
     const newTitle = title !== undefined ? title : existing.title

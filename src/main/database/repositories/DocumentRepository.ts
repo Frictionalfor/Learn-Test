@@ -41,4 +41,9 @@ export class DocumentRepository {
       .get(sourceId) as Document | undefined
     return row || null
   }
+
+  deleteBySourceId(sourceId: string): void {
+    this.db.prepare('DELETE FROM documents WHERE source_id = ?').run(sourceId)
+  }
 }
+

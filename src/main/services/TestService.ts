@@ -9,13 +9,16 @@ import type {
   GenerateTestDTO,
   SubmitTestDTO,
   TestResult,
-  Answer
+  Answer,
+  QuestionType
 } from '@shared/types/test'
 import { createAppError } from '@shared/types/error'
+import { extractJson } from '../utils/jsonExtractor'
 
 const QuestionSchema = z.object({
+  type: z.enum(['mcq', 'true_false', 'short_answer']).default('mcq'),
   question: z.string().min(5),
-  options: z.array(z.string().min(1)).min(2).max(6),
+  options: z.array(z.string().min(1)).optional().default([]),
   correctAnswer: z.string().min(1),
   explanation: z.string().optional(),
   difficulty: z.enum(['easy', 'medium', 'hard']).default('medium')
@@ -45,6 +48,8 @@ export class TestService {
     const count = Math.min(Math.max(dto.questionCount || 5, 1), 20)
     const difficulty = dto.difficulty || 'medium'
     const topic = dto.topic || 'General Concepts'
+    const allowedTypes: QuestionType[] =
+      dto.types && dto.types.length > 0 ? dto.types : ['mcq']
 
     // Retrieve context from sources if requested
     let contextPrompt = ''
@@ -59,27 +64,39 @@ export class TestService {
       }
     }
 
+    const typesDescription = allowedTypes
+      .map((t) => {
+        if (t === 'mcq') return '- "mcq": 4 options, correctAnswer must match one of the 4 options exactly'
+        if (t === 'true_false') return '- "true_false": options must be ["True", "False"], correctAnswer must be "True" or "False"'
+        if (t === 'short_answer') return '- "short_answer": options must be [], correctAnswer must be concise term or answer phrase'
+        return ''
+      })
+      .filter(Boolean)
+      .join('\n')
+
     const systemPrompt = `You are an expert assessment designer and academic examiner.
-Generate a structured multiple-choice examination test in valid JSON format.
+Generate a structured examination test in valid JSON format.
 You must return ONLY a single valid JSON object with NO preamble or explanation.
 Format:
 {
   "title": "A concise descriptive test title",
   "questions": [
     {
+      "type": "${allowedTypes[0]}",
       "question": "Clear question text?",
-      "options": ["Exact Option 1", "Exact Option 2", "Exact Option 3", "Exact Option 4"],
-      "correctAnswer": "Exact Option 1",
+      "options": ["Option 1", "Option 2", "Option 3", "Option 4"],
+      "correctAnswer": "Option 1",
       "explanation": "Why this answer is correct",
       "difficulty": "${difficulty}"
     }
   ]
 }
 
+Supported question types for this exam:
+${typesDescription}
+
 Strict validation requirements:
 - Exactly ${count} questions.
-- Each question must have 4 distinct options.
-- The "correctAnswer" must MATCH EXACTLY one of the 4 strings in the options array.
 - Difficulty should be "${difficulty}".
 - Questions must be unambiguous, factually grounded, and test genuine understanding.`
 
@@ -98,7 +115,7 @@ Strict validation requirements:
     )
 
     // Parse and validate AI output
-    const cleanJson = this.extractJson(text)
+    const cleanJson = extractJson(text)
     let parsed: z.infer<typeof TestPayloadSchema>
     try {
       const raw = JSON.parse(cleanJson)
@@ -110,34 +127,64 @@ Strict validation requirements:
       )
     }
 
-    // Domain validation (Rule 20): Check that each correctAnswer exists in options
+    // Domain validation (Rule 20): Validate according to question type
     const validatedQuestions: Question[] = []
     const testId = crypto.randomUUID()
     const now = new Date().toISOString()
 
     for (const q of parsed.questions) {
-      const trimmedOptions = q.options.map((o) => o.trim())
-      const trimmedAnswer = q.correctAnswer.trim()
-      const matchIndex = trimmedOptions.findIndex(
-        (o) => o.toLowerCase() === trimmedAnswer.toLowerCase()
-      )
+      const qType = q.type || 'mcq'
+      if (qType === 'mcq') {
+        const trimmedOptions = (q.options || []).map((o) => o.trim())
+        const trimmedAnswer = q.correctAnswer.trim()
+        const matchIndex = trimmedOptions.findIndex(
+          (o) => o.toLowerCase() === trimmedAnswer.toLowerCase()
+        )
+        if (matchIndex === -1 || trimmedOptions.length < 2) continue
 
-      if (matchIndex === -1) {
-        // Correct answer does not match any option, reject question
-        continue
+        validatedQuestions.push({
+          id: crypto.randomUUID(),
+          testId,
+          type: 'mcq',
+          question: q.question.trim(),
+          options: trimmedOptions,
+          correctAnswer: trimmedOptions[matchIndex],
+          explanation: q.explanation?.trim(),
+          difficulty: q.difficulty,
+          createdAt: now
+        })
+      } else if (qType === 'true_false') {
+        const trimmedAnswer = q.correctAnswer.trim().toLowerCase()
+        const normalizedAnswer =
+          trimmedAnswer === 'true' ? 'True' : trimmedAnswer === 'false' ? 'False' : null
+        if (!normalizedAnswer) continue
+
+        validatedQuestions.push({
+          id: crypto.randomUUID(),
+          testId,
+          type: 'true_false',
+          question: q.question.trim(),
+          options: ['True', 'False'],
+          correctAnswer: normalizedAnswer,
+          explanation: q.explanation?.trim(),
+          difficulty: q.difficulty,
+          createdAt: now
+        })
+      } else if (qType === 'short_answer') {
+        if (!q.correctAnswer.trim()) continue
+
+        validatedQuestions.push({
+          id: crypto.randomUUID(),
+          testId,
+          type: 'short_answer',
+          question: q.question.trim(),
+          options: [],
+          correctAnswer: q.correctAnswer.trim(),
+          explanation: q.explanation?.trim(),
+          difficulty: q.difficulty,
+          createdAt: now
+        })
       }
-
-      validatedQuestions.push({
-        id: crypto.randomUUID(),
-        testId,
-        type: 'mcq',
-        question: q.question.trim(),
-        options: trimmedOptions,
-        correctAnswer: trimmedOptions[matchIndex],
-        explanation: q.explanation?.trim(),
-        difficulty: q.difficulty,
-        createdAt: now
-      })
     }
 
     if (validatedQuestions.length === 0) {
@@ -225,15 +272,5 @@ Strict validation requirements:
   delete(testId: string): boolean {
     return this.testRepo.delete(testId)
   }
-
-  private extractJson(text: string): string {
-    const fenced = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/)
-    if (fenced) return fenced[1].trim()
-    const start = text.indexOf('{')
-    const end = text.lastIndexOf('}')
-    if (start !== -1 && end !== -1 && end > start) {
-      return text.slice(start, end + 1).trim()
-    }
-    return text.trim()
-  }
 }
+

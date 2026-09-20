@@ -14,7 +14,7 @@ export default defineConfig({
     },
     build: {
       rollupOptions: {
-        external: ['better-sqlite3', 'pdf-parse', 'mammoth']
+        external: ['electron', 'better-sqlite3', 'pdf-parse', 'mammoth']
       }
     }
   },

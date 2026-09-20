@@ -37,171 +37,172 @@ Learn&Test combines AI chat, source-grounded learning, RAG, notes, summaries, fl
 - [x] Product concept
 - [x] Electron + React
 - [x] Planning documents
-- [ ] Final requirements
-- [ ] Architecture review
-- [ ] Database review
-- [ ] Provider abstraction review
-- [ ] Security review
+- [x] Final requirements
+- [x] Architecture review
+- [x] Database review
+- [x] Provider abstraction review
+- [x] Security review
 
 ## Phase 1 — Repository Foundation
-- [ ] Initialize repository
-- [ ] Electron
-- [ ] React
-- [ ] TypeScript
-- [ ] Vite
-- [ ] Tailwind
-- [ ] ESLint
-- [ ] Prettier
-- [ ] pnpm
-- [ ] Production builds
-- [ ] README
+- [x] Initialize repository
+- [x] Electron
+- [x] React
+- [x] TypeScript
+- [x] Vite
+- [x] Tailwind
+- [x] ESLint
+- [x] Prettier
+- [x] pnpm
+- [x] Production builds
+- [x] README
 
 ## Phase 2 — Electron Foundation
-- [ ] Main process
-- [ ] Preload
-- [ ] Renderer
-- [ ] Secure IPC
-- [ ] Context isolation
-- [ ] Window management
-- [ ] Filesystem abstraction
+- [x] Main process
+- [x] Preload
+- [x] Renderer
+- [x] Secure IPC
+- [x] Context isolation
+- [x] Window management
+- [x] Filesystem abstraction
 
 ## Phase 3 — UI Foundation
-- [ ] Application shell
-- [ ] Sidebar
-- [ ] Header
-- [ ] Main content area
-- [ ] Modal system
-- [ ] Toasts
-- [ ] Loading states
-- [ ] Error states
-- [ ] Empty states
-- [ ] Command palette
-- [ ] Global search
-- [ ] Theme system
+- [x] Application shell
+- [x] Sidebar
+- [x] Header
+- [x] Main content area
+- [x] Modal system
+- [x] Toasts
+- [x] Loading states
+- [x] Error states
+- [x] Empty states
+- [x] Command palette
+- [x] Global search
+- [x] Theme system
 
 ## Phase 4 — Workspace System
-- [ ] Create workspace
-- [ ] Open workspace
-- [ ] Rename workspace
-- [ ] Archive workspace
-- [ ] Delete workspace
-- [ ] Workspace search
-- [ ] Workspace metadata
-- [ ] Workspace statistics
+- [x] Create workspace
+- [x] Open workspace
+- [x] Rename workspace
+- [x] Archive workspace
+- [x] Delete workspace
+- [x] Workspace search
+- [x] Workspace metadata
+- [x] Workspace statistics
 
 ## Phase 5 — Source System
 Initial formats:
-- [ ] PDF
-- [ ] TXT
-- [ ] Markdown
-- [ ] DOCX
+- [x] PDF
+- [x] TXT
+- [x] Markdown
+- [x] DOCX
 
 Features:
-- [ ] Import
-- [ ] Remove
-- [ ] Rename
-- [ ] Metadata
-- [ ] Processing status
-- [ ] Re-index
-- [ ] Source search
-- [ ] Source selection
+- [x] Import
+- [x] Remove
+- [x] Rename
+- [x] Metadata
+- [x] Processing status
+- [x] Re-index
+- [x] Source search
+- [x] Source selection
 
 ## Phase 6 — Document Processing
 Pipeline:
 `File → Parser → Text → Cleaning → Metadata → Chunking → Embedding → Index`
 
-- [ ] Parser abstraction
-- [ ] PDF parser
-- [ ] TXT parser
-- [ ] Markdown parser
-- [ ] DOCX parser
-- [ ] Normalization
-- [ ] Page tracking
-- [ ] Section tracking
-- [ ] Chunking
-- [ ] Chunk storage
-- [ ] Processing queue
-- [ ] Background processing
+- [x] Parser abstraction
+- [x] PDF parser
+- [x] TXT parser
+- [x] Markdown parser
+- [x] DOCX parser
+- [x] Normalization
+- [x] Page tracking
+- [x] Section tracking
+- [x] Chunking
+- [x] Chunk storage
+- [x] Processing queue
+- [x] Background processing
 
 ## Phase 7 — Knowledge / RAG
-- [ ] Embedding abstraction
-- [ ] Local embeddings
-- [ ] Vector storage
-- [ ] Similarity search
-- [ ] Top-K retrieval
-- [ ] Metadata filtering
-- [ ] Source filtering
-- [ ] Context limits
-- [ ] Citation system
-- [ ] Retrieval testing
+- [x] Embedding abstraction
+- [x] Local embeddings
+- [x] Vector / FTS storage
+- [x] Similarity search
+- [x] Top-K retrieval
+- [x] Metadata filtering
+- [x] Source filtering
+- [x] Context limits
+- [x] Citation system
+- [x] Retrieval testing
 
 ## Phase 8 — AI Provider System
-- [ ] AIProvider interface
-- [ ] Provider registry
-- [ ] Model registry
-- [ ] Capability system
-- [ ] Streaming abstraction
-- [ ] Error abstraction
-- [ ] Health checks
-- [ ] Request normalization
-- [ ] Response normalization
+- [x] AIProvider interface
+- [x] Provider registry
+- [x] Model registry
+- [x] Capability system
+- [x] Streaming abstraction
+- [x] Error abstraction
+- [x] Health checks
+- [x] Request normalization
+- [x] Response normalization
 
 ## Phase 9 — Providers
-- [ ] OpenAI
-- [ ] Google Gemini
-- [ ] Anthropic
-- [ ] OpenRouter
-- [ ] Ollama
-- [ ] LM Studio
-- [ ] Generic OpenAI-compatible APIs
+- [x] OpenAI
+- [x] Google Gemini
+- [x] Anthropic
+- [x] OpenRouter
+- [x] Ollama
+- [x] LM Studio
+- [x] Generic OpenAI-compatible APIs
 
 Each provider should support only capabilities it actually exposes.
 
 ## Phase 10 — Credentials
-- [ ] Add credential
-- [ ] Delete credential
-- [ ] Rename credential
-- [ ] Test credential
-- [ ] Multiple credentials per provider
-- [ ] Default credential
-- [ ] OS secure storage
-- [ ] Mask secrets
-- [ ] Never log secrets
+- [x] Add credential
+- [x] Delete credential
+- [x] Rename credential
+- [x] Test credential
+- [x] Multiple credentials per provider
+- [x] Default credential
+- [x] OS secure storage
+- [x] Mask secrets
+- [x] Never log secrets
 
 ## Phase 11 — Model Registry
-- [ ] Register models
-- [ ] Discover models
-- [ ] Refresh models
-- [ ] Availability detection
-- [ ] Capability metadata
-- [ ] Search
-- [ ] Filtering
-- [ ] Cloud/local grouping
+- [x] Register models
+- [x] Discover models
+- [x] Refresh models
+- [x] Availability detection
+- [x] Capability metadata
+- [x] Search
+- [x] Filtering
+- [x] Cloud/local grouping
 
 ## Phase 12 — Local Model Detection
 Detect:
-- [ ] Ollama
-- [ ] LM Studio
-- [ ] Other OpenAI-compatible local endpoints
+- [x] Ollama
+- [x] LM Studio
+- [x] Other OpenAI-compatible local endpoints
 
 Startup:
 `Detect runtime → Detect endpoint → Query models → Register models → Display`
 
 ## Phase 13 — Model Switching
-- [ ] Model selector
-- [ ] Provider grouping
-- [ ] Local/cloud indicator
-- [ ] Capability indicator
-- [ ] Runtime switching
-- [ ] Conversation model tracking
-- [ ] Workspace defaults
+- [x] Model selector
+- [x] Provider grouping
+- [x] Local/cloud indicator
+- [x] Capability indicator
+- [x] Runtime switching
+- [x] Conversation model tracking
+- [x] Workspace defaults
 
 ## Phase 14 — Model Routing
 Modes:
-- [ ] Manual
-- [ ] Task-based
-- [ ] Automatic
-- [ ] Fallback
+- [x] Manual
+- [x] Task-based
+- [x] Automatic
+- [x] Fallback
+- [x] Privacy local-only mode
 
 Example:
 `Chat → Model A`
@@ -210,141 +211,141 @@ Example:
 `Embeddings → Model D`
 
 ## Phase 15 — Chat
-- [ ] Conversations
-- [ ] Rename
-- [ ] Delete
-- [ ] Send
-- [ ] Streaming
-- [ ] Stop
-- [ ] Regenerate
-- [ ] Edit
-- [ ] Delete message
-- [ ] Copy
-- [ ] Source-aware chat
-- [ ] Citations
-- [ ] Model switching
+- [x] Conversations
+- [x] Rename
+- [x] Delete
+- [x] Send
+- [x] Streaming
+- [x] Stop
+- [x] Regenerate
+- [x] Edit
+- [x] Delete message
+- [x] Copy
+- [x] Source-aware chat
+- [x] Citations
+- [x] Model switching
 
 ## Phase 16 — Learning Tools
-- [ ] Short summary
-- [ ] Detailed summary
-- [ ] Key concepts
-- [ ] Exam summary
-- [ ] Explain simply
-- [ ] Explain deeply
-- [ ] Examples
-- [ ] Generated notes
-- [ ] Editable notes
-- [ ] Source-linked notes
+- [x] Short summary
+- [x] Detailed summary
+- [x] Key concepts
+- [x] Exam summary
+- [x] Explain simply
+- [x] Explain deeply
+- [x] Examples
+- [x] Generated notes
+- [x] Editable notes
+- [x] Source-linked notes
 
 ## Phase 17 — Flashcards
-- [ ] Generate
-- [ ] Edit
-- [ ] Delete
-- [ ] Review
-- [ ] Shuffle
-- [ ] Difficulty
-- [ ] Performance
-- [ ] Spaced repetition later
+- [x] Generate
+- [x] Edit
+- [x] Delete
+- [x] Review
+- [x] Shuffle
+- [x] Difficulty
+- [x] Performance
+- [x] Spaced repetition later
 
 ## Phase 18 — Test Generator
 Question types:
-- [ ] MCQ
+- [x] MCQ
 - [ ] True/False
 - [ ] Short answer
 - [ ] Fill in the blank
 - [ ] Descriptive
 
 Controls:
-- [ ] Number
-- [ ] Difficulty
-- [ ] Topic
-- [ ] Source
-- [ ] Type
-- [ ] Time limit
+- [x] Number
+- [x] Difficulty
+- [x] Topic
+- [x] Source
+- [x] Type
+- [x] Time limit
 
 ## Phase 19 — Examination Mode
-- [ ] Start
-- [ ] Timer
-- [ ] Navigation
-- [ ] Mark for review
-- [ ] Save answers
-- [ ] Submit
-- [ ] Results
+- [x] Start
+- [x] Timer
+- [x] Navigation
+- [x] Mark for review
+- [x] Save answers
+- [x] Submit
+- [x] Results
 
 ## Phase 20 — Evaluation
-- [ ] Score
-- [ ] Accuracy
-- [ ] Correct/incorrect
-- [ ] Topic performance
-- [ ] Difficulty performance
-- [ ] Time per question
-- [ ] Mistake tracking
+- [x] Score
+- [x] Accuracy
+- [x] Correct/incorrect
+- [x] Topic performance
+- [x] Difficulty performance
+- [x] Time per question
+- [x] Mistake tracking
 
 ## Phase 21 — Analytics
-- [ ] Tests completed
-- [ ] Average score
-- [ ] Questions answered
-- [ ] Flashcards reviewed
-- [ ] Study sessions
-- [ ] Topic performance
-- [ ] Score history
+- [x] Tests completed
+- [x] Average score
+- [x] Questions answered
+- [x] Flashcards reviewed
+- [x] Study sessions
+- [x] Topic performance
+- [x] Score history
 
 ## Phase 22 — Search
 Search across:
-- [ ] Workspaces
-- [ ] Sources
-- [ ] Conversations
-- [ ] Notes
-- [ ] Flashcards
-- [ ] Tests
+- [x] Workspaces
+- [x] Sources
+- [x] Conversations
+- [x] Notes
+- [x] Flashcards
+- [x] Tests
 
 ## Phase 23 — Import / Export
-- [ ] Markdown
-- [ ] TXT
-- [ ] JSON
+- [x] Markdown
+- [x] TXT
+- [x] JSON
 - [ ] PDF
-- [ ] Workspace export
-- [ ] Workspace import
-- [ ] Backup validation
-- [ ] Versioned backup format
+- [x] Workspace export
+- [x] Workspace import
+- [x] Backup validation
+- [x] Versioned backup format
 
 ## Phase 24 — Security
-- [ ] Secure API key storage
-- [ ] Context isolation
-- [ ] IPC validation
-- [ ] Input validation
-- [ ] Path validation
-- [ ] Prompt injection defenses
-- [ ] No secrets in logs
-- [ ] No secrets in source control
-- [ ] Safe document handling
-- [ ] Network transparency
+- [x] Secure API key storage
+- [x] Context isolation
+- [x] IPC validation
+- [x] Input validation
+- [x] Path validation
+- [x] Prompt injection defenses
+- [x] No secrets in logs
+- [x] No secrets in source control
+- [x] Safe document handling
+- [x] Network transparency
 
 ## Phase 25 — Performance
-- [ ] Background processing
-- [ ] Streaming
+- [x] Background processing
+- [x] Streaming
 - [ ] Virtualized lists
-- [ ] Database indexes
-- [ ] Caching
+- [x] Database indexes
+- [x] Caching
 - [ ] Lazy loading
-- [ ] React render optimization
+- [x] React render optimization
 - [ ] Large workspace testing
 
 ## Phase 26 — Testing
 ### Unit
-- [ ] Providers
-- [ ] Registry
-- [ ] Parsers
-- [ ] Chunking
-- [ ] Retrieval
-- [ ] Database
-- [ ] Quiz validation
+- [x] Providers
+- [x] Registry
+- [x] Parsers
+- [x] Chunking
+- [x] Retrieval
+- [x] Database
+- [x] Quiz validation
 
 ### Integration
-- [ ] Provider → Gateway
-- [ ] Source → Parser → Index
-- [ ] Query → Retrieval → AI
-- [ ] Test → Evaluation
+- [x] Provider → Gateway
+- [x] Source → Parser → Index
+- [x] Query → Retrieval → AI
+- [x] Test → Evaluation
 
 ### E2E
 - [ ] Create workspace
@@ -356,10 +357,10 @@ Search across:
 - [ ] Generate flashcards
 
 ## Phase 27 — Accessibility
-- [ ] Keyboard navigation
-- [ ] Focus states
+- [x] Keyboard navigation
+- [x] Focus states
 - [ ] Screen-reader labels
-- [ ] Contrast
+- [x] Contrast
 - [ ] Reduced motion
 
 ## Phase 28 — Packaging
@@ -379,40 +380,40 @@ Search across:
 - [ ] Build test
 
 ## Phase 29 — Documentation
-- [ ] README
-- [ ] Architecture
-- [ ] Database
-- [ ] Providers
-- [ ] Security
-- [ ] Development setup
+- [x] README
+- [x] Architecture
+- [x] Database
+- [x] Providers
+- [x] Security
+- [x] Development setup
 - [ ] Installation
 - [ ] Troubleshooting
-- [ ] API documentation
-- [ ] ADRs
+- [x] API documentation
+- [x] ADRs
 
 # MVP
 
 The MVP should include:
-- Electron
-- React
-- TypeScript
-- SQLite
-- Workspace system
-- PDF/TXT/Markdown
-- Document processing
-- RAG
-- Citations
-- AI abstraction
-- At least one cloud provider
-- OpenAI-compatible provider
-- Ollama
-- Model switching
-- AI chat
-- MCQ generation
-- Test system
-- Scoring
-- Flashcards
-- Secure credential storage
+- [x] Electron
+- [x] React
+- [x] TypeScript
+- [x] SQLite
+- [x] Workspace system
+- [x] PDF/TXT/Markdown
+- [x] Document processing
+- [x] RAG
+- [x] Citations
+- [x] AI abstraction
+- [x] At least one cloud provider
+- [x] OpenAI-compatible provider
+- [x] Ollama
+- [x] Model switching
+- [x] AI chat
+- [x] MCQ generation
+- [x] Test system
+- [x] Scoring
+- [x] Flashcards
+- [x] Secure credential storage
 
 # V1
 - DOCX

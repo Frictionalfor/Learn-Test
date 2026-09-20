@@ -6,6 +6,7 @@ import type {
   CreateWorkspaceDTO,
   UpdateWorkspaceDTO
 } from '@shared/types/workspace'
+import { createAppError } from '@shared/types/error'
 
 export class WorkspaceService {
   constructor(private repo: WorkspaceRepository) {}
@@ -14,13 +15,17 @@ export class WorkspaceService {
     return this.repo.list()
   }
 
+  listArchived(): Workspace[] {
+    return this.repo.listArchived()
+  }
+
   get(id: string): Workspace | null {
     return this.repo.get(id)
   }
 
   create(dto: CreateWorkspaceDTO): Workspace {
     if (!dto.name || !dto.name.trim()) {
-      throw new Error('Workspace name cannot be empty')
+      throw createAppError('VALIDATION', 'Workspace name cannot be empty')
     }
     return this.repo.create({
       name: dto.name.trim(),
@@ -32,6 +37,14 @@ export class WorkspaceService {
 
   update(id: string, dto: UpdateWorkspaceDTO): Workspace {
     return this.repo.update(id, dto)
+  }
+
+  archive(id: string): Workspace {
+    return this.repo.archive(id)
+  }
+
+  restore(id: string): Workspace {
+    return this.repo.restore(id)
   }
 
   delete(id: string): boolean {
@@ -50,3 +63,4 @@ export class WorkspaceService {
     return this.repo.updateModelSettings(settings)
   }
 }
+

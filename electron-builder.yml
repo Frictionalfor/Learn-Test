@@ -1,0 +1,53 @@
+appId: com.learntest.app
+productName: Learn and Test
+copyright: Copyright © 2026 Learn&Test Authors
+
+directories:
+  output: /tmp/release
+  buildResources: build
+
+files:
+  - out/**/*
+  - migrations/**/*
+  - package.json
+
+extraResources:
+  - from: migrations
+    to: migrations
+    filter:
+      - '**/*'
+
+asar: true
+asarUnpack:
+  - '**/*.node'
+
+mac:
+  category: public.app-category.education
+  target:
+    - target: dmg
+      arch:
+        - x64
+  hardenedRuntime: true
+  gatekeeperAssess: false
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+
+linux:
+  category: Education
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64

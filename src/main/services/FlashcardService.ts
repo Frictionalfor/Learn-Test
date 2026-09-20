@@ -10,6 +10,7 @@ import type {
   ReviewFlashcardDTO
 } from '@shared/types/flashcard'
 import { createAppError } from '@shared/types/error'
+import { extractJson } from '../utils/jsonExtractor'
 
 const FlashcardSchema = z.object({
   front: z.string().min(2),
@@ -97,7 +98,7 @@ Requirements:
       dto.modelId
     )
 
-    const cleanJson = this.extractJson(text)
+    const cleanJson = extractJson(text)
     let parsed: z.infer<typeof FlashcardListSchema>
     try {
       const raw = JSON.parse(cleanJson)
@@ -134,16 +135,5 @@ Requirements:
 
   delete(id: string): boolean {
     return this.flashcardRepo.delete(id)
-  }
-
-  private extractJson(text: string): string {
-    const fenced = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/)
-    if (fenced) return fenced[1].trim()
-    const start = text.indexOf('{')
-    const end = text.lastIndexOf('}')
-    if (start !== -1 && end !== -1 && end > start) {
-      return text.slice(start, end + 1).trim()
-    }
-    return text.trim()
   }
 }

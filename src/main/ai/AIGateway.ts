@@ -28,9 +28,17 @@ export class AIGateway {
       return { text, modelUsed: target.model }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err)
+      const isRetryable =
+        msg.includes('503') ||
+        msg.includes('429') ||
+        msg.includes('high demand') ||
+        msg.includes('timeout') ||
+        msg.includes('ECONNRESET')
       throw createAppError(
         'PROVIDER',
-        `AI request failed with ${target.provider.name} (${target.model.displayName}): ${msg}`
+        `AI request failed with ${target.provider.name} (${target.model.displayName}): ${msg}`,
+        'APP_ERROR',
+        isRetryable
       )
     }
   }
@@ -68,25 +76,38 @@ export class AIGateway {
 
     for (const provider of providers) {
       const providerEntity = this.providerRepo.get(provider.id)
-      const endpoint = providerEntity?.endpoint || null
+      const candidateEndpoints = [
+        providerEntity?.endpoint,
+        provider.id === 'ollama' ? 'http://127.0.0.1:11434' : null,
+        provider.id === 'ollama' ? 'http://localhost:11434' : null,
+        provider.id === 'lmstudio' ? 'http://127.0.0.1:1234/v1' : null,
+        provider.id === 'lmstudio' ? 'http://localhost:1234/v1' : null
+      ].filter(Boolean) as string[]
 
-      try {
-        const models = await provider.listModels({ endpoint })
-        if (models.length > 0) {
-          discovered.push(...models)
-          this.modelRepo.upsertBatch(models)
-          // Make sure provider is marked active in DB
-          this.providerRepo.upsert({
-            id: provider.id,
-            name: provider.name,
-            type: provider.type,
-            endpoint,
-            enabled: true,
-            isLocal: true
-          })
+      const uniqueEndpoints = Array.from(new Set(candidateEndpoints))
+
+      for (const endpoint of uniqueEndpoints) {
+        try {
+          const testRes = await provider.testConnection({ endpoint })
+          if (testRes.success) {
+            this.providerRepo.upsert({
+              id: provider.id,
+              name: provider.name,
+              type: provider.type,
+              endpoint,
+              enabled: true,
+              isLocal: true
+            })
+            const models = await provider.listModels({ endpoint })
+            if (models.length > 0) {
+              discovered.push(...models)
+              this.modelRepo.upsertBatch(models)
+            }
+            break
+          }
+        } catch {
+          // Silently try next candidate
         }
-      } catch {
-        // Silently skip offline local runtimes without spamming
       }
     }
 
