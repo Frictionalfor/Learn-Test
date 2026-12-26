@@ -16,6 +16,7 @@ import type {
   ProviderType
 } from '@shared/types/provider'
 import { createAppError } from '@shared/types/error'
+import { sanitizeErrorMessage } from '../utils/errorNormalizer'
 
 export class AIService {
   constructor(
@@ -95,8 +96,13 @@ export class AIService {
       if (defaultCred) {
         try {
           apiKey = this.credStorage.decrypt(defaultCred.secureRef)
-        } catch {
-          return { success: false, message: 'Failed to decrypt provider API key' }
+        } catch (err: unknown) {
+          const detail = sanitizeErrorMessage(err instanceof Error ? err.message : String(err))
+          console.warn(`[AIService] Failed to decrypt credential for "${providerId}": ${detail}`)
+          return {
+            success: false,
+            message: 'Stored API key could not be decrypted. Please re-enter it in Settings.'
+          }
         }
       }
     }
@@ -109,9 +115,15 @@ export class AIService {
         if (models.length > 0) {
           this.modelRepo.upsertBatch(models)
         }
-      } catch {}
+      } catch (err: unknown) {
+        const detail = sanitizeErrorMessage(err instanceof Error ? err.message : String(err))
+        console.warn(`[AIService] Model discovery failed after connecting to "${providerId}": ${detail}`)
+      }
     }
-    return result
+    return {
+      ...result,
+      message: sanitizeErrorMessage(result.message)
+    }
   }
 
   listModels(providerId?: string): Model[] {
@@ -144,7 +156,10 @@ export class AIService {
     })
 
     // Automatically trigger connection test and model discovery
-    this.testConnection(dto.providerId).catch(() => {})
+    this.testConnection(dto.providerId).catch((err: unknown) => {
+      const detail = sanitizeErrorMessage(err instanceof Error ? err.message : String(err))
+      console.warn(`[AIService] Background connection test failed for "${dto.providerId}": ${detail}`)
+    })
 
     return cred
   }
