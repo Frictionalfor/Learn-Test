@@ -167,4 +167,11 @@ export class ModelRepository {
     })
     tx(models)
   }
+
+  setProviderAvailability(providerId: string, available: boolean): void {
+    const now = new Date().toISOString()
+    this.db
+      .prepare('UPDATE models SET available = ?, updated_at = ? WHERE provider_id = ?')
+      .run(available ? 1 : 0, now, providerId)
+  }
 }
