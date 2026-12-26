@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useWorkspaceStore } from '../../../core/workspaceStore'
 import { useNoteStore } from '../store/noteStore'
+import { Prose } from '../../../common/Prose'
 
 export const NotesView: React.FC = () => {
   const { activeWorkspace } = useWorkspaceStore()
@@ -123,7 +124,7 @@ export const NotesView: React.FC = () => {
       n.content.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  // Markdown renderer for scholarly reading preview
+  // Safe markdown rendering for scholarly reading preview (no raw HTML injection)
   const renderMarkdown = (text: string) => {
     if (!text.trim()) {
       return (
@@ -132,101 +133,7 @@ export const NotesView: React.FC = () => {
         </div>
       )
     }
-
-    const lines = text.split('\n')
-    const elements: React.ReactNode[] = []
-    let inCodeBlock = false
-    let codeBlockContent: string[] = []
-
-    lines.forEach((line, idx) => {
-      if (line.trim().startsWith('```')) {
-        if (inCodeBlock) {
-          elements.push(
-            <pre
-              key={`code-${idx}`}
-              className="p-4 rounded-md bg-[var(--canvas-subtle)] border border-[var(--border-default)] font-mono text-xs overflow-x-auto my-3 text-[var(--text-primary)]"
-            >
-              <code>{codeBlockContent.join('\n')}</code>
-            </pre>
-          )
-          codeBlockContent = []
-          inCodeBlock = false
-        } else {
-          inCodeBlock = true
-        }
-        return
-      }
-
-      if (inCodeBlock) {
-        codeBlockContent.push(line)
-        return
-      }
-
-      if (line.startsWith('# ')) {
-        elements.push(
-          <h1
-            key={idx}
-            className="text-2xl font-serif font-bold text-[var(--text-primary)] mt-6 mb-3 tracking-tight border-b border-[var(--border-subtle)] pb-2"
-          >
-            {line.replace('# ', '')}
-          </h1>
-        )
-      } else if (line.startsWith('## ')) {
-        elements.push(
-          <h2
-            key={idx}
-            className="text-xl font-serif font-semibold text-[var(--text-primary)] mt-5 mb-2.5 tracking-tight"
-          >
-            {line.replace('## ', '')}
-          </h2>
-        )
-      } else if (line.startsWith('### ')) {
-        elements.push(
-          <h3
-            key={idx}
-            className="text-base font-serif font-medium text-[var(--text-primary)] mt-4 mb-2"
-          >
-            {line.replace('### ', '')}
-          </h3>
-        )
-      } else if (line.startsWith('> ')) {
-        elements.push(
-          <blockquote
-            key={idx}
-            className="pl-4 py-1 my-3 border-l-2 border-[var(--accent)] text-[var(--text-secondary)] italic font-serif text-sm bg-[var(--accent-subtle)]/40 rounded-r-lg"
-          >
-            {line.replace('> ', '')}
-          </blockquote>
-        )
-      } else if (line.startsWith('- ') || line.startsWith('* ')) {
-        elements.push(
-          <li
-            key={idx}
-            className="ml-5 list-disc text-sm font-serif text-[var(--text-primary)] leading-relaxed my-1"
-          >
-            {line.replace(/^[-*]\s+/, '')}
-          </li>
-        )
-      } else if (line.trim() === '') {
-        elements.push(<div key={idx} className="h-3" />)
-      } else {
-        // Format bold and italic inline tokens
-        const formatted = line
-          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-          .replace(/\*(.*?)\*/g, '<em>$1</em>')
-          .replace(/`(.*?)`/g, '<code class="px-1.5 py-0.5 rounded bg-[var(--canvas-subtle)] border border-[var(--border-subtle)] font-mono text-xs">$1</code>')
-
-        elements.push(
-          <p
-            key={idx}
-            className="text-[14.5px] leading-relaxed font-serif text-[var(--text-primary)] my-1.5 selection:bg-[var(--accent)] selection:text-white"
-            dangerouslySetInnerHTML={{ __html: formatted }}
-          />
-        )
-      }
-    })
-
-    return <div className="space-y-1">{elements}</div>
+    return <Prose content={text} />
   }
 
   return (
