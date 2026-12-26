@@ -1,3 +1,5 @@
+import type { ErrorCategory } from './error'
+
 export type MessageRole = 'system' | 'user' | 'assistant' | 'tool'
 
 export interface MessageCitation {
@@ -46,6 +48,8 @@ export interface ChatChunk {
   content?: string
   citation?: MessageCitation
   error?: string
+  errorCategory?: ErrorCategory
+  errorCode?: string
 }
 
 export interface ChatResponse {
