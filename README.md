@@ -38,7 +38,7 @@ Infrastructure Layer
 - Ingestion of **PDF** (page-by-page text extraction), **Markdown** (heading-based sectioning), and **Plain Text**.
 - Processing pipeline states: `queued` → `parsing` → `extracted` → `chunking` → `indexing` → `ready` (or `failed`).
 - Sliding-window chunking with configurable overlap and offset tracking.
-- Local **SQLite FTS5** indexing for instant BM25 keyword and semantic search.
+- Local **SQLite FTS5** indexing for instant BM25 keyword retrieval, with hybrid embedding reranking when a local Ollama embedding model is available and deterministic BM25 fallback otherwise.
 
 ### 3. Source-Grounded AI Chat & Verifiable Citations
 - Multi-turn conversation history stored in SQLite.
@@ -74,6 +74,7 @@ Infrastructure Layer
 
 ### 8. Study Notes
 - Dedicated note-taking workspace for summaries, formulas, and lecture takeaways with auto-save.
+- Safe Markdown preview rendered through the shared `Prose` component; no raw HTML injection.
 
 ### 9. UI Design System
 - Academic & editorial design tokens: "Ink & Graphite" dark theme and "Parchment & Warm Editorial" light theme.
@@ -82,7 +83,8 @@ Infrastructure Layer
 - Quiet model status indicator in sidebar footer; no loud novelty badges or emoji in UI.
 
 ### 10. Security & Secret Protection
-- `contextIsolation: true`, `nodeIntegration: false`, strict Content Security Policy.
+- `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, strict Content Security Policy.
+- File imports are restricted to paths approved by the native file dialog.
 - API keys are encrypted via the operating system secure credential storage (or AES-256-GCM fallback).
 - API keys are never stored in plaintext in SQLite, never logged, and masked in the UI (`sk-••••••••abcd`).
 - Anti-prompt-injection boundaries isolate untrusted retrieved source content from system instructions.
@@ -125,9 +127,14 @@ pnpm test
 # Build production bundle for Electron Main, Preload, and Renderer
 pnpm build
 
+# Run Electron end-to-end tests (requires a prior `pnpm build`)
+pnpm test:e2e
+
 # Launch application in Electron development mode
 pnpm dev
 ```
+
+E2E tests isolate Electron's `userData` in a temporary directory and disable local model auto-discovery (`LEARNTEST_USER_DATA_DIR`, `LEARNTEST_DISABLE_LOCAL_DISCOVERY=1`) so they do not depend on a running local AI runtime or modify real user data.
 
 ---
 
@@ -171,8 +178,7 @@ Learn&Test/
 │   │       ├── styles/        # Tailwind CSS v4 globals, design tokens, prose, motion
 │   │       └── utils/         # Shared helpers: cn(), sound
 │   └── shared/                # Shared TypeScript contracts, DTOs, and error types
-└── tests/                     # Automated Vitest test suites
-    ├── ai_routing.test.ts     # Privacy mode and model routing tests
-    ├── rag.test.ts            # Parser, chunking, and prompt injection tests
-    └── repositories.test.ts   # SQLite CRUD, FTS5 search, exam scoring tests
+└── tests/                     # Automated Vitest and Playwright test suites
+    ├── *.test.ts              # Unit and integration tests (providers, RAG, repositories, security, validation)
+    └── e2e/app.spec.ts        # Electron IPC and UI end-to-end tests
 ```
