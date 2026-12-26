@@ -18,6 +18,8 @@ import { SettingsRepository } from './database/repositories/SettingsRepository'
 import { ParserRegistry } from './rag/parsers/ParserRegistry'
 import { DocumentChunker } from './rag/chunker'
 import { Retriever } from './rag/retriever'
+import { LocalEmbeddingProvider } from './rag/embeddings/LocalEmbeddingProvider'
+import { FileImportAuthorization } from './security/fileImportAuthorization'
 import { ProviderRegistry } from './ai/ProviderRegistry'
 import { ModelRouter } from './ai/ModelRouter'
 import { AIGateway } from './ai/AIGateway'
@@ -33,6 +35,10 @@ import { AnalyticsService } from './services/AnalyticsService'
 import { SearchService } from './services/SearchService'
 import { ExportService } from './services/ExportService'
 import { registerIpcHandlers } from './ipc/registerIpcHandlers'
+
+if (process.env.LEARNTEST_USER_DATA_DIR) {
+  app.setPath('userData', path.resolve(process.env.LEARNTEST_USER_DATA_DIR))
+}
 
 let mainWindow: BrowserWindow | null = null
 
@@ -115,10 +121,14 @@ app.whenReady().then(async () => {
   // Security & Storage
   const credStorage = new CredentialStorage(userData)
 
-  // RAG Pipeline
+  // Security: native-dialog file import authorization
+  const approvedFilePaths = new FileImportAuthorization()
+
+  // RAG Pipeline (hybrid FTS5 + local embeddings when available)
   const parserRegistry = new ParserRegistry()
   const chunker = new DocumentChunker()
-  const retriever = new Retriever(chunkRepo, sourceRepo)
+  const embeddingProvider = new LocalEmbeddingProvider(modelRepo, providerRepo)
+  const retriever = new Retriever(chunkRepo, sourceRepo, embeddingProvider)
 
   // AI Subsystem
   const providerRegistry = new ProviderRegistry()
@@ -140,7 +150,8 @@ app.whenReady().then(async () => {
     chunkRepo,
     parserRegistry,
     chunker,
-    userData
+    userData,
+    approvedFilePaths
   )
   const chatService = new ChatService(convRepo, msgRepo, retriever, aiGateway)
   const testService = new TestService(testRepo, retriever, aiGateway)
@@ -183,10 +194,15 @@ app.whenReady().then(async () => {
     analytics: analyticsService,
     search: searchService,
     export: exportService
-  })
+  }, approvedFilePaths)
 
   // Detect local models in the background on startup (Ollama, LM Studio)
-  aiGateway.discoverLocalModels().catch(() => {})
+  if (process.env.LEARNTEST_DISABLE_LOCAL_DISCOVERY !== '1') {
+    aiGateway.discoverLocalModels().catch((err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err)
+      console.warn(`[Startup] Local model discovery failed: ${msg}`)
+    })
+  }
 
   // Create UI Window
   createWindow()
