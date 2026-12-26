@@ -1,47 +1,82 @@
 import { test, expect } from '@playwright/test'
-import { _electron } from 'playwright'
+import { _electron, type ElectronApplication } from 'playwright'
+import fs from 'fs'
+import os from 'os'
 import path from 'path'
 
 const outDir = path.resolve(process.cwd(), 'out')
 const mainScript = path.join(outDir, 'main', 'index.js')
+let userDataDir: string
+const launchedApps: ElectronApplication[] = []
 
 let workspaceId: string | null = null
+
+test.beforeAll(() => {
+  if (!fs.existsSync(mainScript)) {
+    throw new Error('Production build missing. Run `pnpm build` before `pnpm test:e2e`.')
+  }
+  userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'learntest-e2e-'))
+})
+
+test.afterEach(async () => {
+  while (launchedApps.length > 0) {
+    const app = launchedApps.pop()!
+    try {
+      await app.close()
+    } catch {
+      // Already closed
+    }
+  }
+})
+
+test.afterAll(() => {
+  if (userDataDir && fs.existsSync(userDataDir)) {
+    fs.rmSync(userDataDir, { recursive: true, force: true })
+  }
+})
 
 async function launchApp() {
   const electronApp = await _electron.launch({
     args: [mainScript],
     cwd: outDir,
+    env: {
+      ...process.env,
+      LEARNTEST_USER_DATA_DIR: userDataDir,
+      LEARNTEST_DISABLE_LOCAL_DISCOVERY: '1',
+    },
   })
+  launchedApps.push(electronApp)
   const window = await electronApp.firstWindow()
   await window.waitForLoadState('domcontentloaded')
+  await window.getByText('Sources & Reference Library').waitFor({ state: 'visible' })
   return { electronApp, window }
 }
 
 test.describe('Learn&Test E2E', () => {
   test('launches and window title is Learn&Test', async () => {
-    const { electronApp, window } = await launchApp()
+    const { window } = await launchApp()
     const title = await window.title()
     expect(title).toBe('Learn&Test')
-    await electronApp.close()
   })
 
-  test('dev server responds on localhost:5174', async () => {
-    const response = await fetch('http://localhost:5174/')
-    expect(response.status).toBe(200)
+  test('renders the application shell and seeds a default workspace', async () => {
+    const { window } = await launchApp()
+    await expect(window.getByRole('heading', { name: 'Sources & Reference Library' })).toBeVisible()
+    const workspaces = await window.evaluate(() => window.learnTest.workspace.list())
+    expect(workspaces.length).toBeGreaterThan(0)
   })
 
   test('system IPC round-trip returns app info', async () => {
-    const { electronApp, window } = await launchApp()
+    const { window } = await launchApp()
     const info = await window.evaluate(() => window.learnTest.system.getAppInfo())
     expect(info).toBeTruthy()
     expect(typeof info.version).toBe('string')
     expect(typeof info.platform).toBe('string')
-    await electronApp.close()
   })
 
   test.describe('Workspace lifecycle', () => {
     test('creates a workspace', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const workspace = await window.evaluate(() =>
         window.learnTest.workspace.create({
           name: 'E2E Workspace',
@@ -54,43 +89,38 @@ test.describe('Learn&Test E2E', () => {
       expect(workspace.id).toBeTruthy()
       expect(workspace.name).toBe('E2E Workspace')
       workspaceId = workspace.id
-      await electronApp.close()
     })
 
     test('lists workspaces and finds the created one', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const workspaces = await window.evaluate(() => window.learnTest.workspace.list())
       expect(Array.isArray(workspaces)).toBe(true)
       const found = workspaces.find((w: any) => w.id === workspaceId)
       expect(found).toBeTruthy()
       expect(found.name).toBe('E2E Workspace')
-      await electronApp.close()
     })
 
     test('updates the workspace', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const updated = await window.evaluate((id) =>
         window.learnTest.workspace.update(id, { name: 'E2E Workspace Renamed' })
       , workspaceId!)
       expect(updated.name).toBe('E2E Workspace Renamed')
-      await electronApp.close()
     })
 
     test('fetches workspace stats', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const stats = await window.evaluate((id) => window.learnTest.workspace.stats(id), workspaceId!)
       expect(stats).toBeTruthy()
       expect(typeof stats.sourceCount).toBe('number')
       expect(typeof stats.conversationCount).toBe('number')
-      await electronApp.close()
     })
 
     test('deletes the workspace', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const result = await window.evaluate((id) => window.learnTest.workspace.delete(id), workspaceId!)
       expect(result).toBe(true)
       workspaceId = null
-      await electronApp.close()
     })
   })
 
@@ -98,14 +128,13 @@ test.describe('Learn&Test E2E', () => {
     let createdSourceId: string | null = null
 
     test('lists sources for a workspace', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const sources = await window.evaluate(() => window.learnTest.sources.list('__nonexistent__'))
       expect(Array.isArray(sources)).toBe(true)
-      await electronApp.close()
     })
 
     test('imports a plain-text source via rawContent', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const workspace = await window.evaluate(() =>
         window.learnTest.workspace.create({ name: 'Source Test WS' })
       )
@@ -127,7 +156,6 @@ test.describe('Learn&Test E2E', () => {
         await window.evaluate((id) => window.learnTest.sources.delete(id), createdSourceId)
       }
       await window.evaluate((id) => window.learnTest.workspace.delete(id), workspace.id)
-      await electronApp.close()
     })
   })
 
@@ -136,7 +164,7 @@ test.describe('Learn&Test E2E', () => {
     let conversationId: string | null = null
 
     test('creates a conversation', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const workspace = await window.evaluate(() =>
         window.learnTest.workspace.create({ name: 'Chat Test WS' })
       )
@@ -148,50 +176,44 @@ test.describe('Learn&Test E2E', () => {
       expect(conv).toBeTruthy()
       expect(conv.workspaceId).toBe(workspace.id)
       conversationId = conv.id
-      await electronApp.close()
     })
 
     test('lists conversations', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const convs = await window.evaluate((ws) => window.learnTest.chat.listConversations(ws), workspaceIdChat!)
       expect(Array.isArray(convs)).toBe(true)
       expect(convs.some((c: any) => c.id === conversationId)).toBe(true)
-      await electronApp.close()
     })
 
     test('lists messages in conversation', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const messages = await window.evaluate(
         (cid) => window.learnTest.chat.listMessages(cid),
         conversationId!
       )
       expect(Array.isArray(messages)).toBe(true)
-      await electronApp.close()
     })
 
     test('sendMessage fails without AI provider', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const err = await window
         .evaluate(
-          (cid, ws) =>
+          ({ cid, ws }) =>
             window.learnTest.chat.sendMessage({
               workspaceId: ws,
               conversationId: cid,
               prompt: 'Say hello',
             }),
-          conversationId!,
-          workspaceIdChat!
+          { cid: conversationId!, ws: workspaceIdChat! }
         )
         .catch((e: any) => e)
-      expect(err).toBeTruthy()
-      await electronApp.close()
+      expect(String(err)).toContain('No AI model configured')
     })
 
     test('deletes conversation and workspace', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       await window.evaluate((cid) => window.learnTest.chat.deleteConversation(cid), conversationId!)
       await window.evaluate((ws) => window.learnTest.workspace.delete(ws), workspaceIdChat!)
-      await electronApp.close()
     })
   })
 
@@ -200,18 +222,17 @@ test.describe('Learn&Test E2E', () => {
     let createdTestId: string | null = null
 
     test('lists tests', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const workspace = await window.evaluate(() =>
         window.learnTest.workspace.create({ name: 'Test Lifecycle WS' })
       )
       workspaceIdTest = workspace.id
       const tests = await window.evaluate((ws) => window.learnTest.tests.list(ws), workspace.id)
       expect(Array.isArray(tests)).toBe(true)
-      await electronApp.close()
     })
 
     test('generates a test without AI provider fails', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const err = await window
         .evaluate(
           (ws) =>
@@ -223,14 +244,12 @@ test.describe('Learn&Test E2E', () => {
           workspaceIdTest!
         )
         .catch((e: any) => e)
-      expect(err).toBeTruthy()
-      await electronApp.close()
+      expect(String(err)).toContain('No AI model configured')
     })
 
     test('deletes workspace and cleans up', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       await window.evaluate((ws) => window.learnTest.workspace.delete(ws), workspaceIdTest!)
-      await electronApp.close()
     })
   })
 
@@ -239,7 +258,7 @@ test.describe('Learn&Test E2E', () => {
     let createdFlashcardId: string | null = null
 
     test('creates a flashcard', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const workspace = await window.evaluate(() =>
         window.learnTest.workspace.create({ name: 'Flashcard Test WS' })
       )
@@ -257,22 +276,20 @@ test.describe('Learn&Test E2E', () => {
       expect(card).toBeTruthy()
       expect(card.front).toBe('What is 2+2?')
       createdFlashcardId = card.id
-      await electronApp.close()
     })
 
     test('lists flashcards', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const cards = await window.evaluate(
         (ws) => window.learnTest.flashcards.list(ws),
         workspaceIdFlash!
       )
       expect(Array.isArray(cards)).toBe(true)
       expect(cards.some((c: any) => c.id === createdFlashcardId)).toBe(true)
-      await electronApp.close()
     })
 
     test('reviews a flashcard', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const result = await window.evaluate(
         (id) =>
           window.learnTest.flashcards.review({
@@ -283,14 +300,12 @@ test.describe('Learn&Test E2E', () => {
       )
       expect(result).toBeTruthy()
       expect(typeof result.correctCount).toBe('number')
-      await electronApp.close()
     })
 
     test('deletes flashcard and workspace', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       await window.evaluate((id) => window.learnTest.flashcards.delete(id), createdFlashcardId!)
       await window.evaluate((ws) => window.learnTest.workspace.delete(ws), workspaceIdFlash!)
-      await electronApp.close()
     })
   })
 
@@ -299,7 +314,7 @@ test.describe('Learn&Test E2E', () => {
     let createdNoteId: string | null = null
 
     test('creates a note', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const workspace = await window.evaluate(() =>
         window.learnTest.workspace.create({ name: 'Notes Test WS' })
       )
@@ -316,22 +331,20 @@ test.describe('Learn&Test E2E', () => {
       expect(note).toBeTruthy()
       expect(note.title).toBe('E2E Note')
       createdNoteId = note.id
-      await electronApp.close()
     })
 
     test('lists notes', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const notes = await window.evaluate(
         (ws) => window.learnTest.notes.list(ws),
         workspaceIdNotes!
       )
       expect(Array.isArray(notes)).toBe(true)
       expect(notes.some((n: any) => n.id === createdNoteId)).toBe(true)
-      await electronApp.close()
     })
 
     test('updates a note', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const updated = await window.evaluate(
         (id) =>
           window.learnTest.notes.update(id, {
@@ -341,20 +354,18 @@ test.describe('Learn&Test E2E', () => {
         createdNoteId!
       )
       expect(updated.title).toBe('E2E Note Updated')
-      await electronApp.close()
     })
 
     test('deletes note and workspace', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       await window.evaluate((id) => window.learnTest.notes.delete(id), createdNoteId!)
       await window.evaluate((ws) => window.learnTest.workspace.delete(ws), workspaceIdNotes!)
-      await electronApp.close()
     })
   })
 
   test.describe('Analytics', () => {
     test('records session and returns analytics', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const workspace = await window.evaluate(() =>
         window.learnTest.workspace.create({ name: 'Analytics WS' })
       )
@@ -369,13 +380,12 @@ test.describe('Learn&Test E2E', () => {
       )
       expect(recorded).toBeUndefined()
       await window.evaluate((ws) => window.learnTest.workspace.delete(ws), workspace.id)
-      await electronApp.close()
     })
   })
 
   test.describe('Search', () => {
     test('globalSearch returns empty array for empty workspace', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const workspace = await window.evaluate(() =>
         window.learnTest.workspace.create({ name: 'Search WS' })
       )
@@ -385,13 +395,12 @@ test.describe('Learn&Test E2E', () => {
       )
       expect(Array.isArray(results)).toBe(true)
       await window.evaluate((ws) => window.learnTest.workspace.delete(ws), workspace.id)
-      await electronApp.close()
     })
   })
 
   test.describe('Export', () => {
     test('exportWorkspace returns buffer or blob', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const workspace = await window.evaluate(() =>
         window.learnTest.workspace.create({ name: 'Export WS' })
       )
@@ -401,13 +410,12 @@ test.describe('Learn&Test E2E', () => {
       )
       expect(exported).toBeTruthy()
       await window.evaluate((ws) => window.learnTest.workspace.delete(ws), workspace.id)
-      await electronApp.close()
     })
   })
 
   test.describe('AI provider surface', () => {
     test('listProviders returns default providers with populated endpoints', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const providers = await window.evaluate(() => window.learnTest.ai.listProviders())
       expect(Array.isArray(providers)).toBe(true)
       const ids = providers.map((p: any) => p.id)
@@ -429,37 +437,107 @@ test.describe('Learn&Test E2E', () => {
       const openrouter = providers.find((p: any) => p.id === 'openrouter')
       expect(openrouter?.endpoint).toContain('openrouter.ai')
 
-      await electronApp.close()
     })
 
     test('getPrivacyMode returns a boolean', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const mode = await window.evaluate(() => window.learnTest.ai.getPrivacyMode())
       expect(typeof mode).toBe('boolean')
-      await electronApp.close()
     })
 
     test('setPrivacyMode round-trip', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       await window.evaluate(() => window.learnTest.ai.setPrivacyMode(true))
       const after = await window.evaluate(() => window.learnTest.ai.getPrivacyMode())
       expect(after).toBe(true)
       await window.evaluate(() => window.learnTest.ai.setPrivacyMode(false))
-      await electronApp.close()
     })
 
     test('listModels returns an array', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const models = await window.evaluate(() => window.learnTest.ai.listModels())
       expect(Array.isArray(models)).toBe(true)
-      await electronApp.close()
     })
 
     test('detectLocalModels returns an array', async () => {
-      const { electronApp, window } = await launchApp()
+      const { window } = await launchApp()
       const detected = await window.evaluate(() => window.learnTest.ai.detectLocalModels())
       expect(Array.isArray(detected)).toBe(true)
-      await electronApp.close()
+    })
+  })
+
+  test.describe('UI core learning loop', () => {
+    test('creates a workspace, imports text, and searches indexed content through the UI', async () => {
+      const { window } = await launchApp()
+
+      await window.locator('button[title="Switch active workspace"]').click()
+      await window.getByText('Workspace Registry').waitFor({ state: 'visible' })
+      await window.getByRole('button', { name: 'New Corpus' }).click()
+      await window.getByPlaceholder('e.g., Computer Architecture, Biochemistry, Constitutional Law')
+        .fill('E2E UI Workspace')
+      await window.getByRole('button', { name: 'Create', exact: true }).click()
+      await window.getByRole('button', { name: 'Close dialog' }).click()
+      await window.getByText('E2E UI Workspace').first().waitFor({ state: 'visible' })
+
+      await window.getByRole('button', { name: 'Paste Text' }).click()
+      await window.getByPlaceholder('e.g. Chapter_3_Notes.txt').fill('e2e-source.txt')
+      await window.getByPlaceholder('Paste reference text or study notes here...')
+        .fill('Photosynthesis converts sunlight into chemical energy inside chloroplasts.')
+      await window.getByRole('button', { name: 'Index Source' }).click()
+
+      await window.getByText('e2e-source.txt').first().waitFor({ state: 'visible' })
+      await window.getByText('Ready', { exact: true }).waitFor({ state: 'visible', timeout: 10000 })
+
+      const workspaces = await window.evaluate(() => window.learnTest.workspace.list())
+      const ws = workspaces.find((w: any) => w.name === 'E2E UI Workspace')
+      expect(ws).toBeTruthy()
+
+      const sources = await window.evaluate((id) => window.learnTest.sources.list(id), ws.id)
+      expect(sources).toHaveLength(1)
+      expect(sources[0].status).toBe('ready')
+      expect(sources[0].chunkCount).toBeGreaterThan(0)
+
+      const results = await window.evaluate(
+        ([id, q]) => window.learnTest.search.globalSearch(id, q),
+        [ws.id, 'e2e-source'] as [string, string]
+      )
+      expect(results.some((r: any) => r.type === 'source' && r.title === 'e2e-source.txt')).toBe(true)
+    })
+
+    test('renders note preview safely without executing embedded HTML', async () => {
+      const { window } = await launchApp()
+      const workspaces = await window.evaluate(() => window.learnTest.workspace.list())
+      const wsId = workspaces[0].id
+
+      await window.evaluate((ws) =>
+        window.learnTest.notes.create({
+          workspaceId: ws,
+          title: 'Preview Security Note',
+          content: '<img src=x onerror="window.__xssExecuted = true">\n**safe bold**'
+        }),
+        wsId
+      )
+
+      await window.getByRole('button', { name: /Study Notes/ }).click()
+      await window.getByText('Preview Security Note').click()
+      await window.getByRole('button', { name: 'Preview' }).click()
+
+      await window.getByText('safe bold', { exact: true }).waitFor({ state: 'visible' })
+      expect(await window.evaluate(() => (window as any).__xssExecuted)).toBeUndefined()
+      expect(await window.locator('img').count()).toBe(0)
+      await expect(window.getByText('<img src=x onerror="window.__xssExecuted = true">')).toBeVisible()
+    })
+
+    test('shows an actionable error when generating a test without a configured model', async () => {
+      const { window } = await launchApp()
+      await window.getByRole('button', { name: /Examination Desk/ }).click()
+      await window.getByRole('button', { name: 'New Assessment' }).click()
+      await window.getByPlaceholder('e.g. Memory Management, Organic Reactions, Constitutional Law')
+        .fill('General Knowledge')
+      await window.getByRole('button', { name: 'Compile Exam' }).click()
+      await window.getByText(/No AI model configured/i)
+        .first()
+        .waitFor({ state: 'visible', timeout: 10000 })
     })
   })
 })
