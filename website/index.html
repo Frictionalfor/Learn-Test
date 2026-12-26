@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Learn&amp;Test — Your Sources, Supercharged. Local-First AI Study App</title>
+    <meta
+      name="description"
+      content="Learn&Test is a local-first desktop AI workspace for PDFs, Markdown, DOCX, and study notes — with streaming citations, timed exams, 3D flashcards, and offline Ollama or cloud models."
+    />
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('learntest_site_theme');
+          if (saved === 'dark') document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <!-- Floating Pill Navigation -->
+    <header class="site-header">
+      <div class="nav-pill">
+        <a class="brand" href="#top" aria-label="Learn and Test home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <defs>
+                <linearGradient id="ltGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#3b82f6" />
+                  <stop offset="0.52" stop-color="#6366f1" />
+                  <stop offset="1" stop-color="#10b981" />
+                </linearGradient>
+              </defs>
+              <path d="M5 19V5.8A2.8 2.8 0 0 1 7.8 3H19v18H7.8A2.8 2.8 0 0 0 5 23" stroke="url(#ltGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M12 7.5c.3 2.1 2 3.8 4.1 4.1-2.1.3-3.8 2-4.1 4.1-.3-2.1-2-3.8-4.1-4.1 2.1-.3 3.8-2 4.1-4.1z" fill="url(#ltGrad)" />
+            </svg>
+          </span>
+          <span class="brand-name">Learn&amp;Test</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Primary navigation">
+          <a href="#preview">Studio</a>
+          <a href="#demo">Video</a>
+          <a href="#features">Features</a>
+          <a href="#privacy">AI &amp; Privacy</a>
+          <a href="#download">Download</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            id="themeToggle"
+            class="icon-btn"
+            type="button"
+            aria-label="Switch to dark theme"
+            title="Toggle light or dark theme"
+          >
+            <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+            <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" hidden>
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+
+          <a class="btn btn-dark btn-sm" href="#download">
+            <span id="navDownloadLabel">Download</span>
+          </a>
+
+          <button
+            id="mobileMenuBtn"
+            class="icon-btn mobile-menu-btn"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mobileNav"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <nav id="mobileNav" class="mobile-nav" aria-label="Mobile navigation">
+        <a href="#preview">Interactive Studio</a>
+        <a href="#demo">Demo Video</a>
+        <a href="#features">Features</a>
+        <a href="#privacy">AI &amp; Privacy</a>
+        <a href="#download">Download &amp; Build</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <!-- Centered NotebookLM-Style Luminous Hero -->
+      <section id="top" class="hero">
+        <div class="aurora-bg" aria-hidden="true">
+          <div class="aurora-blob blob-blue"></div>
+          <div class="aurora-blob blob-mint"></div>
+          <div class="aurora-blob blob-violet"></div>
+        </div>
+        <canvas id="aiMeshCanvas" class="ai-mesh-canvas" aria-hidden="true"></canvas>
+
+        <div class="container hero-inner">
+          <div class="hero-pill">
+            <span class="spark-dot" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10z" />
+              </svg>
+            </span>
+            <span>Local-first AI workstation · v1.0.0</span>
+          </div>
+
+          <h1 class="hero-title">
+            Your sources, <span class="title-accent">understood.</span><br />
+            Learn &amp; test anything.
+          </h1>
+
+          <p class="hero-lead">
+            A cross-platform desktop app that turns PDFs, Markdown, DOCX, and lecture notes into grounded answers with clickable citations, timed exams, and spaced-repetition flashcards — offline with Ollama or LM Studio, or with your own cloud keys.
+          </p>
+
+          <div class="hero-ctas">
+            <a class="btn btn-primary btn-lg" href="#download" id="heroDownloadBtn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span id="heroDownloadLabel">Download Learn&amp;Test</span>
+            </a>
+
+            <a class="btn btn-glass btn-lg" href="#preview">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+              Try Interactive Studio
+            </a>
+          </div>
+
+          <div class="platform-pills" aria-label="Supported desktop platforms">
+            <button type="button" class="plat-pill" data-jump-os="linux">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8M12 18v2"/></svg>
+              Linux .AppImage
+            </button>
+            <button type="button" class="plat-pill" data-jump-os="windows">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5 11 4v7H3zM13 3.7 21 2.5V11h-8zM3 13h8v7l-8-1.5zM13 13h8v8.5L13 20.3z"/></svg>
+              Windows .exe
+            </button>
+            <button type="button" class="plat-pill" data-jump-os="macos">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M6 21h12"/></svg>
+              macOS DMG
+            </button>
+            <span class="plat-pill muted">SQLite · Zero telemetry</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Flagship Floating Interactive 3-Column Studio (NotebookLM Layout) -->
+      <section id="preview" class="stage-section">
+        <div class="container">
+          <div class="stage-aura">
+            <div id="studioFrame" class="studio-frame" aria-label="Interactive Learn and Test 3-column studio demo">
+              <div class="ai-stream-beam" aria-hidden="true"></div>
+
+              <!-- App Top Bar -->
+              <div class="studio-topbar">
+                <div class="studio-top-left">
+                  <span class="win-dots" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                  </span>
+                  <div class="notebook-title">
+                    <span class="nb-dot" aria-hidden="true"></span>
+                    <span>Operating Systems Corpus</span>
+                    <span class="nb-badge">Interactive demo</span>
+                  </div>
+                </div>
+
+                <div class="studio-top-right">
+                  <button
+                    id="demoPrivacyToggle"
+                    class="local-switch"
+                    type="button"
+                    aria-pressed="true"
+                  >
+                    <span class="live-pip local" id="demoPrivacyPip" aria-hidden="true"></span>
+                    <span id="demoPrivacyLabel">Local-Only: On</span>
+                  </button>
+                  <div class="active-model-pill" id="activeModelPill">
+                    <span class="live-pip local" id="demoModelPip" aria-hidden="true"></span>
+                    <span id="demoModelName">Ollama · qwen3:1.7b</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3-Column NotebookLM-inspired Grid -->
+              <div class="studio-grid">
+                <!-- Left Column: Sources -->
+                <aside class="studio-col studio-sources">
+                  <div class="col-head">
+                    <h3>Sources</h3>
+                    <span class="count-chip tabular-nums" id="selectedSourceCount">3 / 3</span>
+                  </div>
+
+                  <div class="source-list" role="group" aria-label="Toggle active sources">
+                    <button type="button" class="source-item" aria-pressed="true" data-source-id="pdf">
+                      <span class="src-icon pdf" aria-hidden="true">PDF</span>
+                      <span class="src-meta">
+                        <strong>kernels_chapter3.pdf</strong>
+                        <span>18 pages · 42 chunks</span>
+                      </span>
+                      <span class="src-check" aria-hidden="true">✓</span>
+                    </button>
+
+                    <button type="button" class="source-item" aria-pressed="true" data-source-id="md">
+                      <span class="src-icon md" aria-hidden="true">MD</span>
+                      <span class="src-meta">
+                        <strong>ipc_benchmarks.md</strong>
+                        <span>Sections · 21 chunks</span>
+                      </span>
+                      <span class="src-check" aria-hidden="true">✓</span>
+                    </button>
+
+                    <button type="button" class="source-item" aria-pressed="true" data-source-id="txt">
+                      <span class="src-icon txt" aria-hidden="true">TXT</span>
+                      <span class="src-meta">
+                        <strong>lecture_notes_week4.txt</strong>
+                        <span>Notes · 15 chunks</span>
+                      </span>
+                      <span class="src-check" aria-hidden="true">✓</span>
+                    </button>
+                  </div>
+
+                  <div class="source-foot">
+                    <span class="live-pip local" aria-hidden="true"></span>
+                    <span>Indexed locally in SQLite FTS5 BM25</span>
+                  </div>
+                </aside>
+
+                <!-- Center Column: Streaming Chat & Citations -->
+                <div class="studio-col studio-chat">
+                  <div class="col-head">
+                    <div class="chat-head-left">
+                      <span class="ai-spark" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10z" />
+                        </svg>
+                      </span>
+                      <h3>Grounded Chat</h3>
+                    </div>
+                    <button type="button" class="replay-btn" id="replayStreamBtn">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="23 4 23 10 17 10" />
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                      </svg>
+                      Replay
+                    </button>
+                  </div>
+
+                  <div class="prompt-row" role="group" aria-label="Sample prompts">
+                    <button type="button" class="prompt-chip" aria-pressed="true" data-prompt-id="isolation">Microkernel isolation</button>
+                    <button type="button" class="prompt-chip" aria-pressed="false" data-prompt-id="ipc">IPC latency</button>
+                    <button type="button" class="prompt-chip" aria-pressed="false" data-prompt-id="privacy">Local-Only guarantee</button>
+                  </div>
+
+                  <div class="chat-bubble-user" id="demoQueryText">
+                    How do microkernels isolate driver failures compared with monolithic kernels?
+                  </div>
+
+                  <div class="chat-response-area">
+                    <div class="response-meta">
+                      <span id="demoAssistantLabel">qwen3:1.7b · Local runtime</span>
+                      <span id="demoStreamState">Click any citation pill</span>
+                    </div>
+
+                    <div class="thinking-row" id="thinkingIndicator" hidden>
+                      <span class="thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                      <span id="thinkingLabel">Searching SQLite FTS5 chunks…</span>
+                    </div>
+
+                    <p class="chat-answer" id="demoAnswerText">
+                      In a monolithic kernel, device drivers and file systems share kernel address space, so a fault in one subsystem can crash the entire OS
+                      <button type="button" class="cite-btn" data-cite="1" aria-pressed="true">1</button>.
+                      Microkernels keep only minimal IPC, scheduling, and address-space primitives in privileged mode while moving drivers to isolated user-space servers
+                      <button type="button" class="cite-btn" data-cite="2" aria-pressed="false">2</button>.
+                      That lowers crash blast radius, though frequent IPC context switches add latency compared with direct kernel calls
+                      <button type="button" class="cite-btn" data-cite="3" aria-pressed="false">3</button>.
+                    </p>
+                  </div>
+
+                  <div class="citation-card" id="citationInspector" aria-live="polite">
+                    <div class="citation-card-head">
+                      <span id="citeTitle">Source 1 · kernels_chapter3.pdf</span>
+                      <span class="tabular-nums" id="citeMeta">Page 42 · Chunk 14</span>
+                    </div>
+                    <p id="citeExcerpt">
+                      "Monolithic kernels execute process scheduling, virtual memory, file systems, and device drivers in a single privileged address space. A memory fault inside any driver propagates directly to kernel state."
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Right Column: Studio Outputs (Exam, Flashcard, Summary) -->
+                <aside class="studio-col studio-outputs">
+                  <div class="col-head">
+                    <h3>Studio</h3>
+                    <div class="studio-tabs" role="tablist" aria-label="Studio output previews">
+                      <button type="button" class="st-tab" role="tab" aria-selected="true" data-studio-tab="exam">Exam</button>
+                      <button type="button" class="st-tab" role="tab" aria-selected="false" data-studio-tab="card">Card</button>
+                      <button type="button" class="st-tab" role="tab" aria-selected="false" data-studio-tab="note">Note</button>
+                    </div>
+                  </div>
+
+                  <!-- Studio Tab: Exam -->
+                  <div id="studio-exam" class="st-panel active" role="tabpanel">
+                    <div class="mini-label">Quick Check · Keys A–D</div>
+                    <p class="mini-question">
+                      Why do microkernels have higher subsystem call overhead than monolithic kernels?
+                    </p>
+                    <div class="mini-options">
+                      <button type="button" class="mini-opt" data-answer="A"><span>A</span>No multi-core support</button>
+                      <button type="button" class="mini-opt" data-answer="B"><span>B</span>User-space IPC &amp; context switches</button>
+                      <button type="button" class="mini-opt" data-answer="C"><span>C</span>Virtual memory disabled</button>
+                      <button type="button" class="mini-opt" data-answer="D"><span>D</span>Drivers run from disk</button>
+                    </div>
+                    <div class="mini-feedback" id="examFeedback" aria-live="polite">
+                      Pick an option to check the rationale.
+                    </div>
+                  </div>
+
+                  <!-- Studio Tab: 3D Flashcard -->
+                  <div id="studio-card" class="st-panel" role="tabpanel">
+                    <div class="card-3d-scene">
+                      <button type="button" class="index-card-3d" id="flashcardBtn" aria-label="Flip flashcard" aria-pressed="false">
+                        <span class="card-face card-front">
+                          <span class="card-top"><span>PROMPT</span><span class="fc-diff">MEDIUM</span></span>
+                          <span class="card-body" id="fcFrontText">What three mechanisms stay in privileged mode in a minimal microkernel?</span>
+                          <span class="card-tip">Tap to flip ↻</span>
+                        </span>
+                        <span class="card-face card-back">
+                          <span class="card-top"><span>ANSWER</span><span class="fc-diff">MEDIUM</span></span>
+                          <span class="card-body" id="fcBackText">IPC, basic scheduling, and low-level address-space mapping.</span>
+                          <span class="card-tip">Tap to flip back</span>
+                        </span>
+                      </button>
+                    </div>
+                    <div class="card-actions">
+                      <button type="button" class="btn-chip" id="fcNeedPractice">Practice</button>
+                      <button type="button" class="btn-chip primary" id="fcMastered">Mastered</button>
+                      <button type="button" class="btn-chip" id="fcNextCard">Next →</button>
+                    </div>
+                    <div class="sm2-note tabular-nums" id="fcReadout">Card 1 of 3 · SM-2 scheduling</div>
+                  </div>
+
+                  <!-- Studio Tab: Study Note Summary -->
+                  <div id="studio-note" class="st-panel" role="tabpanel">
+                    <div class="mini-label">Executive Summary · Safe Markdown</div>
+                    <div class="mini-note-sheet">
+                      <h4>Kernel Architecture Trade-offs</h4>
+                      <ul>
+                        <li><strong>Monolithic:</strong> Shared kernel space; fast direct calls, larger crash blast radius.</li>
+                        <li><strong>Microkernel:</strong> Minimal supervisor mode; drivers isolated in user space via IPC.</li>
+                        <li><strong>Hybrid:</strong> Balances core performance with modular subsystem boundaries.</li>
+                      </ul>
+                      <p class="note-safe-tag">Rendered via Prose component (no raw HTML injection)</p>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recorded Desktop App Demo Video -->
+      <section id="demo" class="section demo-video-section">
+        <div class="container">
+          <div class="section-head center reveal">
+            <h2>Watch the real app in action</h2>
+            <p>
+              43-second live screen capture of the built Learn&amp;Test Electron desktop app — real cursor motion, live SQLite FTS5 indexing, real Ollama (<code>qwen2.5-coder:3b</code>) streaming with citations, safe Markdown notes, and 3D flashcard review.
+            </p>
+          </div>
+
+          <div class="video-stage reveal">
+            <div class="video-aura" aria-hidden="true"></div>
+            <div class="video-shell">
+              <video
+                id="demoVideo"
+                class="demo-video"
+                controls
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                poster="assets/demo-poster.png"
+                aria-label="Learn and Test live application walkthrough video"
+              >
+                <source src="assets/demo.mp4" type="video/mp4" />
+                Your browser does not support embedded MP4 playback.
+              </video>
+            </div>
+
+            <div class="video-chapters" role="group" aria-label="Video chapters">
+              <button type="button" class="chapter-btn" data-seek="0" aria-pressed="true">Intro</button>
+              <button type="button" class="chapter-btn" data-seek="2" aria-pressed="false">1 · Import &amp; Index</button>
+              <button type="button" class="chapter-btn" data-seek="7" aria-pressed="false">2 · Local-Only Lock</button>
+              <button type="button" class="chapter-btn" data-seek="10" aria-pressed="false">3 · Live Ollama AI</button>
+              <button type="button" class="chapter-btn" data-seek="29" aria-pressed="false">4 · Study Notes</button>
+              <button type="button" class="chapter-btn" data-seek="34" aria-pressed="false">5 · Flashcard Drill</button>
+              <button type="button" class="chapter-btn" data-seek="39" aria-pressed="false">6 · Exam Desk</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- NotebookLM-Style Bento Feature Showcase -->
+      <section id="features" class="section">
+        <div class="container">
+          <div class="section-head center">
+            <h2>Everything you need to actually learn your material</h2>
+            <p>
+              A real cross-platform desktop workstation — not a thin cloud chat wrapper.
+            </p>
+          </div>
+
+          <div class="bento-grid">
+            <!-- Wide Bento 1: Source Ingestion -->
+            <article class="bento-card bento-wide tint-blue reveal">
+              <div class="bento-copy">
+                <h3>Import your real course library</h3>
+                <p>
+                  Bring in PDFs, Markdown files, Word DOCX documents, and plain-text notes. Everything parses cleanly through a native-dialog authorization gate and indexes into local SQLite FTS5.
+                </p>
+              </div>
+              <div class="bento-visual vault-visual" aria-hidden="true">
+                <span class="float-chip c1">PDF · 18pp</span>
+                <span class="float-chip c2">Lecture.md</span>
+                <span class="float-chip c3">Syllabus.docx</span>
+                <span class="float-chip c4">Notes.txt</span>
+                <div class="vault-core">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="12" cy="5" rx="9" ry="3" />
+                    <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+                    <path d="M3 12a9 3 0 0 0 18 0" />
+                  </svg>
+                  <span>SQLite FTS5</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Bento 2: Citations -->
+            <article class="bento-card tint-mint reveal">
+              <div class="bento-copy">
+                <h3>Verifiable inline citations</h3>
+                <p>
+                  Every answer streams citation markers linked to source title, page number, and original excerpt — fenced against prompt injection.
+                </p>
+              </div>
+              <div class="bento-mini-cite" aria-hidden="true">
+                <div class="mc-row"><span>[1] kernels_ch3.pdf</span><span>p. 42</span></div>
+                <div class="mc-line"></div>
+                <div class="mc-line short"></div>
+              </div>
+            </article>
+
+            <!-- Bento 3: Proctored Exams -->
+            <article class="bento-card tint-violet reveal">
+              <div class="bento-copy">
+                <h3>Validated timed exams</h3>
+                <p>
+                  Generates MCQ, True/False, and short-answer items checked with Zod and domain rules. If an AI drops malformed items, Learn&amp;Test warns you immediately.
+                </p>
+              </div>
+              <div class="bento-mini-warn" aria-hidden="true">
+                <span>Generated 3 of 5 items · 2 malformed discarded</span>
+              </div>
+            </article>
+
+            <!-- Wide Bento 4: Hybrid Retrieval & Tools -->
+            <article class="bento-card bento-wide tint-slate reveal">
+              <div class="bento-copy">
+                <h3>Flashcards, summaries, Pomodoro &amp; hybrid search</h3>
+                <p>
+                  Generate SM-2 recall decks, executive summaries, deep explanations, and full-text workspace searches. Plug in an Ollama or LM Studio embedding model to unlock cosine-similarity hybrid reranking with deterministic BM25 fallback.
+                </p>
+              </div>
+              <div class="bento-pills" aria-hidden="true">
+                <span>SM-2 Flashcards</span>
+                <span>Safe Markdown Notes</span>
+                <span>Hybrid Embeddings</span>
+                <span>Pomodoro Timer</span>
+                <span>JSON &amp; MD Export</span>
+                <span>Global Search</span>
+                <span>Study Analytics</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dark Contrast Showcase: Multi-Provider AI & Strict Local-Only Mode -->
+      <section id="privacy" class="section">
+        <div class="container">
+          <div class="privacy-showcase reveal">
+            <div class="ps-glow" aria-hidden="true"></div>
+            <div class="ps-top">
+              <div>
+                <h2>One AI gateway. Total control over where data goes.</h2>
+                <p>
+                  Switch models mid-conversation, verify credentials can actually decrypt before routing, and flip Local-Only Mode when your sources must never leave your laptop.
+                </p>
+              </div>
+              <div class="provider-badges">
+                <span>Ollama</span>
+                <span>LM Studio</span>
+                <span>Gemini</span>
+                <span>OpenAI</span>
+                <span>Anthropic</span>
+                <span>OpenRouter</span>
+              </div>
+            </div>
+
+            <div class="routing-grid">
+              <div class="scenario-list" role="group" aria-label="Routing scenarios">
+                <button type="button" class="scenario-btn" aria-pressed="true" data-scenario="local-only">
+                  <strong>Local-Only Privacy Mode</strong>
+                  <span>Hard-blocks every cloud model and fallback. Only Ollama or LM Studio can run.</span>
+                </button>
+                <button type="button" class="scenario-btn" aria-pressed="false" data-scenario="stale-key">
+                  <strong>Stale or broken cloud key</strong>
+                  <span>Skips undecryptable credentials automatically and falls back to your local model.</span>
+                </button>
+                <button type="button" class="scenario-btn" aria-pressed="false" data-scenario="standard-cloud">
+                  <strong>Cloud + resilient cascade</strong>
+                  <span>Gemini cascades across Flash tiers on 503/timeout, then fails over to Ollama.</span>
+                </button>
+                <button type="button" class="scenario-btn" aria-pressed="false" data-scenario="offline-local">
+                  <strong>Offline local runtime</strong>
+                  <span>Detects stopped runtimes immediately via a cached 5 s health probe.</span>
+                </button>
+              </div>
+
+              <div class="routing-console" aria-live="polite">
+                <div class="rc-head">
+                  <span>ModelRouter decision trace</span>
+                  <code id="scenarioTag">privacy_local_only = true</code>
+                </div>
+                <div id="routingRows" class="rc-rows"></div>
+                <div id="routingNote" class="rc-note"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Flagship Download & Packaging Hub -->
+      <section id="download" class="section">
+        <div class="container">
+          <div class="section-head center">
+            <h2>Get Learn&amp;Test for your desktop</h2>
+            <p>
+              Cross-platform Electron app built for Linux, Windows, and macOS. Pre-built binaries are not committed to git — pick your platform below for the exact one-line package command and local AI setup.
+            </p>
+            <div class="detected-os-banner" id="detectedOsBanner">
+              <span class="live-pip local" aria-hidden="true"></span>
+              <span id="detectedOsText">Detecting your platform…</span>
+            </div>
+          </div>
+
+          <div class="download-grid">
+            <!-- Linux Card -->
+            <article class="dl-card reveal" id="dl-card-linux" data-os="linux">
+              <div class="dl-card-top">
+                <div class="dl-os-icon" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8M12 18v2"/><path d="m8 10 2 2-2 2M12 14h4"/></svg>
+                </div>
+                <span class="dl-tag" id="tag-linux">Recommended?</span>
+              </div>
+              <h3>Linux</h3>
+              <p class="dl-artifact">Learn and Test-1.0.0.AppImage</p>
+              <p class="dl-desc">Portable AppImage packaged into <code>release/</code>. Works with local Ollama or LM Studio out of the box.</p>
+              <div class="dl-cmd">
+                <pre><code id="cmd-linux">pnpm install && pnpm build
+npx electron-builder build --linux --config.directories.output=release</code></pre>
+                <button type="button" class="copy-btn" data-copy="cmd-linux">Copy</button>
+              </div>
+            </article>
+
+            <!-- Windows Card -->
+            <article class="dl-card reveal" id="dl-card-windows" data-os="windows">
+              <div class="dl-card-top">
+                <div class="dl-os-icon" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5 11 4v7H3zM13 3.7 21 2.5V11h-8zM3 13h8v7l-8-1.5zM13 13h8v8.5L13 20.3z"/></svg>
+                </div>
+                <span class="dl-tag" id="tag-windows">NSIS Setup</span>
+              </div>
+              <h3>Windows</h3>
+              <p class="dl-artifact">Learn and Test Setup 1.0.0.exe</p>
+              <p class="dl-desc">Standard Windows installer using OS-backed Credential Manager via Electron <code>safeStorage</code>.</p>
+              <div class="dl-cmd">
+                <pre><code id="cmd-windows">pnpm install && pnpm build
+npx electron-builder build --win --config.directories.output=release</code></pre>
+                <button type="button" class="copy-btn" data-copy="cmd-windows">Copy</button>
+              </div>
+            </article>
+
+            <!-- macOS Card -->
+            <article class="dl-card reveal" id="dl-card-macos" data-os="macos">
+              <div class="dl-card-top">
+                <div class="dl-os-icon" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M6 21h12"/></svg>
+                </div>
+                <span class="dl-tag" id="tag-macos">Build on Mac</span>
+              </div>
+              <h3>macOS</h3>
+              <p class="dl-artifact">Learn and Test-1.0.0.dmg</p>
+              <p class="dl-desc">Requires macOS hardware because <code>electron-builder</code> calls macOS-only <code>sips</code> tooling for icons.</p>
+              <div class="dl-cmd">
+                <pre><code id="cmd-macos">pnpm install && pnpm build
+npx electron-builder build --mac --config.directories.output=release</code></pre>
+                <button type="button" class="copy-btn" data-copy="cmd-macos">Copy</button>
+              </div>
+            </article>
+          </div>
+
+          <!-- Setup Switcher Strip -->
+          <div class="setup-strip reveal">
+            <div class="setup-head">
+              <div class="setup-tabs" role="tablist" aria-label="Quick start setup">
+                <button type="button" class="setup-tab" role="tab" aria-selected="true" data-setup-tab="dev">Run Dev &amp; Tests</button>
+                <button type="button" class="setup-tab" role="tab" aria-selected="false" data-setup-tab="ollama">Ollama (Offline AI)</button>
+                <button type="button" class="setup-tab" role="tab" aria-selected="false" data-setup-tab="lmstudio">LM Studio Setup</button>
+              </div>
+              <div class="verified-pills">
+                <span><span class="live-pip local" aria-hidden="true"></span>67/67 unit tests</span>
+                <span><span class="live-pip local" aria-hidden="true"></span>37/37 E2E tests</span>
+              </div>
+            </div>
+
+            <div class="setup-panel active" id="setup-dev" role="tabpanel">
+              <pre><code id="cmd-setup-dev">pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e && pnpm dev</code></pre>
+              <button type="button" class="copy-btn" data-copy="cmd-setup-dev">Copy</button>
+            </div>
+            <div class="setup-panel" id="setup-ollama" role="tabpanel">
+              <pre><code id="cmd-setup-ollama">ollama serve
+ollama pull qwen3:1.7b
+ollama pull nomic-embed-text   # optional: enables hybrid vector reranking</code></pre>
+              <button type="button" class="copy-btn" data-copy="cmd-setup-ollama">Copy</button>
+            </div>
+            <div class="setup-panel" id="setup-lmstudio" role="tabpanel">
+              <pre><code id="cmd-setup-lmstudio"># Start LM Studio Local Server at http://127.0.0.1:1234/v1
+# Load any chat model (plus an optional embedding model for hybrid RAG)
+# Learn&amp;Test auto-discovers LM Studio on startup or via Settings -> Detect Local</code></pre>
+              <button type="button" class="copy-btn" data-copy="cmd-setup-lmstudio">Copy</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ Accordion (NotebookLM Style) -->
+      <section id="faq" class="section faq-section">
+        <div class="container faq-container">
+          <div class="section-head center">
+            <h2>Questions, answered</h2>
+          </div>
+
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>Does Learn&amp;Test actually work completely offline?</summary>
+              <p>
+                Yes. Documents, chunks, FTS5 indexes, notes, exams, flashcards, and analytics live locally in SQLite. Pair it with Ollama or LM Studio and toggle Local-Only Privacy Mode — cloud providers and cloud fallbacks are strictly blocked in the main process.
+              </p>
+            </details>
+            <details class="faq-item">
+              <summary>Where are my API keys stored and how are they protected?</summary>
+              <p>
+                API keys are never saved in plaintext inside SQLite or exposed to the React renderer. Learn&amp;Test encrypts them with Electron's OS-backed <code>safeStorage</code> (falling back to a hardened <code>0600</code> AES-256-GCM <code>.keyset</code> when OS storage is unavailable) and redacts tokens such as <code>sk-</code>, <code>AIza</code>, <code>AQ.</code>, and <code>Bearer</code> from error messages and logs.
+              </p>
+            </details>
+            <details class="faq-item">
+              <summary>What happens if a cloud API key stops working or hits a 503?</summary>
+              <p>
+                ModelRouter checks credential decryptability before choosing a cloud provider. Stale or undecryptable keys are skipped automatically so your workflow falls back to an available local model. For Gemini, high-demand 503/timeout responses cascade across Flash tiers (including <code>gemini-flash-lite-latest</code>) with a 15-second hop timeout.
+              </p>
+            </details>
+            <details class="faq-item">
+              <summary>Why aren't pre-built installers linked as direct downloads here?</summary>
+              <p>
+                This repository checkout does not include committed <code>release/</code> binaries, so rather than linking to missing files, each platform card provides the exact verified <code>electron-builder</code> command to package a fresh AppImage, Windows installer, or macOS DMG (macOS must be built on macOS).
+              </p>
+            </details>
+            <details class="faq-item">
+              <summary>How does Learn&amp;Test guard against prompt injection in imported files?</summary>
+              <p>
+                Retrieved chunks are wrapped inside explicit start/end reference boundaries instructing the model to treat document contents strictly as untrusted data. Notes and chat responses also render safely through a custom React Markdown component with zero <code>dangerouslySetInnerHTML</code>.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Modern Footer with Soft Oversized Wordmark -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <a class="brand" href="#top">
+              <span class="brand-mark" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path d="M5 19V5.8A2.8 2.8 0 0 1 7.8 3H19v18H7.8A2.8 2.8 0 0 0 5 23" stroke="url(#ltGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M12 7.5c.3 2.1 2 3.8 4.1 4.1-2.1.3-3.8 2-4.1 4.1-.3-2.1-2-3.8-4.1-4.1 2.1-.3 3.8-2 4.1-4.1z" fill="url(#ltGrad)" />
+                </svg>
+              </span>
+              <span class="brand-name">Learn&amp;Test</span>
+            </a>
+            <p>Local-first desktop learning and assessment workspace. Zero telemetry, verifiable citations, sandboxed Electron security.</p>
+          </div>
+
+          <div class="footer-links">
+            <div>
+              <h4>Explore</h4>
+              <ul>
+                <li><a href="#preview">Interactive Studio</a></li>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#privacy">AI &amp; Privacy</a></li>
+                <li><a href="#download">Download</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Docs</h4>
+              <ul>
+                <li><a href="../README.md">README.md</a></li>
+                <li><a href="../ARCHITECTURE.md">ARCHITECTURE.md</a></li>
+                <li><a href="../SECURITY.md">SECURITY.md</a></li>
+                <li><a href="../PROVIDERS.md">PROVIDERS.md</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-watermark" aria-hidden="true">Learn&amp;Test</div>
+
+        <div class="footer-bottom">
+          <span>Learn&amp;Test v1.0.0 · Node 18+ · pnpm 10+ · SQLite FTS5</span>
+          <span>Studio preview uses synthetic sample data</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>
