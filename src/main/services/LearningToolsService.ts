@@ -18,7 +18,7 @@ export class LearningToolsService {
 
   async generateSummary(req: SummaryRequest): Promise<LearningResponse> {
     const sourceIds = req.sourceId ? [req.sourceId] : undefined
-    const { formattedContext } = this.retriever.retrieve(
+    const { formattedContext } = await this.retriever.retrieveHybrid(
       req.workspaceId,
       'key concepts overview important summary',
       { limit: 8, sourceIds }
@@ -96,7 +96,7 @@ Strict rules:
   }
 
   async explainConcept(req: ExplainRequest): Promise<LearningResponse> {
-    const { formattedContext } = this.retriever.retrieve(
+    const { formattedContext } = await this.retriever.retrieveHybrid(
       req.workspaceId,
       req.concept,
       { limit: 5 }
