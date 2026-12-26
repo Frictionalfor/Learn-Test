@@ -68,14 +68,23 @@ export const Prose: React.FC<ProseProps> = ({ content, className }) => {
     if (line.startsWith('### ')) {
       elements.push(
         <h4 key={`h-${keyIdx++}`} className="text-sm font-serif font-bold text-[var(--text-primary)] mt-3 mb-1">
-          {line.replace('### ', '')}
+          {renderInline(line.replace('### ', ''))}
         </h4>
       )
     } else if (line.startsWith('## ') || line.startsWith('# ')) {
       elements.push(
         <h3 key={`h-${keyIdx++}`} className="text-base font-serif font-bold text-[var(--text-primary)] mt-4 mb-1.5 border-b border-[var(--border-subtle)] pb-1">
-          {line.replace(/^#+\s+/, '')}
+          {renderInline(line.replace(/^#+\s+/, ''))}
         </h3>
+      )
+    } else if (line.startsWith('> ')) {
+      elements.push(
+        <blockquote
+          key={`bq-${keyIdx++}`}
+          className="pl-4 py-1 my-2 border-l-2 border-[var(--accent)] text-[var(--text-secondary)] italic font-serif text-sm bg-[var(--accent-subtle)]/40 rounded-r-lg"
+        >
+          {renderInline(line.replace('> ', ''))}
+        </blockquote>
       )
     } else if (line.startsWith('- ') || line.startsWith('* ')) {
       const item = line.replace(/^[-*]\s+/, '')
