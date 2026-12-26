@@ -5,6 +5,7 @@ import type {
   ProviderConnectionConfig
 } from '../AIProvider'
 import type { Model, ConnectionResult, ProviderType } from '@shared/types/provider'
+import { isAbortError, sanitizeErrorMessage } from '../../utils/errorNormalizer'
 
 export class OpenAICompatibleAdapter implements AIProvider {
   readonly id: string
@@ -78,7 +79,7 @@ export class OpenAICompatibleAdapter implements AIProvider {
         modelsFound: count
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err))
       return {
         success: false,
         message: `Connection failed: ${msg}`
@@ -145,11 +146,11 @@ export class OpenAICompatibleAdapter implements AIProvider {
         max_tokens: request.maxTokens,
         stream: false
       }),
-      signal: AbortSignal.timeout(60000)
+      signal: request.signal || AbortSignal.timeout(60000)
     })
 
     if (!res.ok) {
-      const errText = await res.text().catch(() => '')
+      const errText = sanitizeErrorMessage(await res.text().catch(() => ''))
       throw new Error(`API error (${res.status}): ${errText || res.statusText}`)
     }
 
@@ -165,21 +166,30 @@ export class OpenAICompatibleAdapter implements AIProvider {
   ): AsyncIterable<AdapterStreamChunk> {
     const endpoint = this.getEndpoint(config)
     const model = this.resolveModelName(request.modelId)
-    const res = await fetch(`${endpoint}/chat/completions`, {
-      method: 'POST',
-      headers: this.getHeaders(config),
-      body: JSON.stringify({
-        model,
-        messages: request.messages,
-        temperature: request.temperature ?? 0.7,
-        max_tokens: request.maxTokens,
-        stream: true
-      }),
-      signal: request.signal
-    })
+    let res: Response
+    try {
+      res = await fetch(`${endpoint}/chat/completions`, {
+        method: 'POST',
+        headers: this.getHeaders(config),
+        body: JSON.stringify({
+          model,
+          messages: request.messages,
+          temperature: request.temperature ?? 0.7,
+          max_tokens: request.maxTokens,
+          stream: true
+        }),
+        signal: request.signal
+      })
+    } catch (err: unknown) {
+      if (isAbortError(err) || request.signal?.aborted) {
+        yield { type: 'done' }
+        return
+      }
+      throw err
+    }
 
     if (!res.ok || !res.body) {
-      const errText = await res.text().catch(() => '')
+      const errText = sanitizeErrorMessage(await res.text().catch(() => ''))
       yield {
         type: 'error',
         error: `API error (${res.status}): ${errText || res.statusText}`

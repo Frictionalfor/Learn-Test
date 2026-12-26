@@ -5,6 +5,7 @@ import type {
   ProviderConnectionConfig
 } from '../AIProvider'
 import type { Model, ConnectionResult } from '@shared/types/provider'
+import { isAbortError, sanitizeErrorMessage } from '../../utils/errorNormalizer'
 
 export class OllamaAdapter implements AIProvider {
   readonly id = 'ollama'
@@ -54,7 +55,9 @@ export class OllamaAdapter implements AIProvider {
       }
     }
 
-    const msg = lastError instanceof Error ? lastError.message : String(lastError || 'Unreachable')
+    const msg = sanitizeErrorMessage(
+      lastError instanceof Error ? lastError.message : String(lastError || 'Unreachable')
+    )
     return {
       success: false,
       message: `Could not reach Ollama at candidate endpoints (${msg}). Ensure Ollama is running ('ollama serve').`
@@ -90,7 +93,7 @@ export class OllamaAdapter implements AIProvider {
             chat: true,
             streaming: true,
             vision: m.name.toLowerCase().includes('vision') || m.name.toLowerCase().includes('llava'),
-            embeddings: true,
+            embeddings: /embed|nomic|bge|mxbai|all-minilm|e5|gte/i.test(m.name),
             tools: false,
             structuredOutput: true
           },
@@ -124,17 +127,20 @@ export class OllamaAdapter implements AIProvider {
               temperature: request.temperature ?? 0.7
             }
           }),
-          signal: AbortSignal.timeout(90000)
+          signal: request.signal || AbortSignal.timeout(90000)
         })
 
         if (!res.ok) {
-          const errText = await res.text().catch(() => '')
+          const errText = sanitizeErrorMessage(await res.text().catch(() => ''))
           throw new Error(`Ollama error (${res.status}): ${errText || res.statusText}`)
         }
 
         const data = (await res.json()) as { message?: { content: string } }
         return data.message?.content || ''
       } catch (err: unknown) {
+        if (isAbortError(err) || request.signal?.aborted) {
+          throw err
+        }
         lastErr = err instanceof Error ? err : new Error(String(err))
       }
     }
@@ -169,8 +175,14 @@ export class OllamaAdapter implements AIProvider {
           res = response
           break
         }
+        const errText = sanitizeErrorMessage(await response.text().catch(() => ''))
+        lastErr = `Ollama error (${response.status}): ${errText || response.statusText}`
       } catch (err) {
-        lastErr = err instanceof Error ? err.message : String(err)
+        if (isAbortError(err) || request.signal?.aborted) {
+          yield { type: 'done' }
+          return
+        }
+        lastErr = sanitizeErrorMessage(err instanceof Error ? err.message : String(err))
       }
     }
 

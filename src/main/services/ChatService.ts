@@ -12,6 +12,7 @@ import type {
   MessageCitation
 } from '@shared/types/chat'
 import type { ChatMessage } from '../ai/AIProvider'
+import { isAbortError, normalizeAIError, sanitizeErrorMessage } from '../utils/errorNormalizer'
 
 export class ChatService {
   constructor(
@@ -66,7 +67,7 @@ Important rules:
     })
 
     // 2. Retrieve relevant context if sources exist
-    const { citations, formattedContext } = this.retriever.retrieve(
+    const { citations, formattedContext } = await this.retriever.retrieveHybrid(
       request.workspaceId,
       request.prompt,
       { sourceIds: request.sourceIds }
@@ -132,99 +133,139 @@ Important rules:
     request: ChatRequest,
     signal?: AbortSignal
   ): AsyncIterable<ChatChunk & { response?: ChatResponse }> {
-    const userMsgId = crypto.randomUUID()
-
-    // 1. Save user message
-    this.msgRepo.create({
-      id: userMsgId,
-      conversationId: request.conversationId,
-      role: 'user',
-      content: request.prompt
-    })
-
-    // 2. Retrieve citations
-    const { citations, formattedContext } = this.retriever.retrieve(
-      request.workspaceId,
-      request.prompt,
-      { sourceIds: request.sourceIds }
-    )
-
-    // Send citation chunks immediately so UI can display sources being referenced
-    for (const c of citations) {
-      yield { type: 'citation', citation: c }
-    }
-
-    // 3. Build prompt history
-    const history = this.msgRepo.listByConversation(request.conversationId)
-    const messages: ChatMessage[] = [
-      { role: 'system', content: this.buildSystemPrompt(formattedContext) }
-    ]
-
-    for (const h of history.slice(-8)) {
-      if (h.role === 'user' || h.role === 'assistant') {
-        messages.push({ role: h.role, content: h.content })
-      }
-    }
-
-    // 4. Stream from AI Gateway
-    const stream = this.aiGateway.streamChat(
-      { modelId: '', messages, temperature: 0.7, signal },
-      request.modelId,
-      request.useLocalOnly
-    )
-
     let fullText = ''
     let modelIdUsed = 'default'
+    let citations: MessageCitation[] = []
 
-    for await (const chunk of stream) {
-      if (chunk.modelUsed) {
-        modelIdUsed = chunk.modelUsed.id
-      }
-      if (chunk.type === 'text' && chunk.content) {
-        fullText += chunk.content
-        yield { type: 'text', content: chunk.content }
-      } else if (chunk.type === 'error') {
-        yield { type: 'error', error: chunk.error }
+    try {
+      const userMsgId = crypto.randomUUID()
+
+      // 1. Save user message
+      this.msgRepo.create({
+        id: userMsgId,
+        conversationId: request.conversationId,
+        role: 'user',
+        content: request.prompt
+      })
+
+      if (signal?.aborted) {
+        yield { type: 'done' }
         return
       }
-    }
 
-    // 5. Save assistant message and citations
-    const assistantMsgId = crypto.randomUUID()
-    const now = new Date().toISOString()
-    this.msgRepo.create({
-      id: assistantMsgId,
-      conversationId: request.conversationId,
-      role: 'assistant',
-      content: fullText,
-      modelId: modelIdUsed
-    })
+      // 2. Retrieve citations
+      const retrieval = await this.retriever.retrieveHybrid(
+        request.workspaceId,
+        request.prompt,
+        { sourceIds: request.sourceIds }
+      )
+      citations = retrieval.citations
 
-    if (citations.length > 0) {
-      const boundCitations = citations.map((c) => ({
-        ...c,
-        id: crypto.randomUUID(),
-        messageId: assistantMsgId,
-        createdAt: now
-      }))
-      this.msgRepo.addCitations(boundCitations)
-    }
-
-    // Auto title
-    if (history.length <= 2) {
-      const cleanTitle = request.prompt.slice(0, 30).trim()
-      if (cleanTitle) {
-        this.convRepo.updateTitle(request.conversationId, cleanTitle)
+      // Send citation chunks immediately so UI can display sources being referenced
+      for (const c of citations) {
+        yield { type: 'citation', citation: c }
       }
-    }
 
-    yield {
-      type: 'done',
-      response: {
-        messageId: assistantMsgId,
+      if (signal?.aborted) {
+        yield { type: 'done' }
+        return
+      }
+
+      // 3. Build prompt history
+      const history = this.msgRepo.listByConversation(request.conversationId)
+      const messages: ChatMessage[] = [
+        { role: 'system', content: this.buildSystemPrompt(retrieval.formattedContext) }
+      ]
+
+      for (const h of history.slice(-8)) {
+        if (h.role === 'user' || h.role === 'assistant') {
+          messages.push({ role: h.role, content: h.content })
+        }
+      }
+
+      // 4. Stream from AI Gateway
+      const stream = this.aiGateway.streamChat(
+        { modelId: '', messages, temperature: 0.7, signal },
+        request.modelId,
+        request.useLocalOnly
+      )
+
+      for await (const chunk of stream) {
+        if (signal?.aborted) {
+          yield { type: 'done' }
+          return
+        }
+        if (chunk.modelUsed) {
+          modelIdUsed = chunk.modelUsed.id
+        }
+        if (chunk.type === 'text' && chunk.content) {
+          fullText += chunk.content
+          yield { type: 'text', content: chunk.content }
+        } else if (chunk.type === 'error') {
+          yield {
+            type: 'error',
+            error: sanitizeErrorMessage(chunk.error || 'Streaming error'),
+            errorCategory: chunk.errorCategory,
+            errorCode: chunk.errorCode
+          }
+          return
+        }
+      }
+
+      if (signal?.aborted || !fullText.trim()) {
+        yield { type: 'done' }
+        return
+      }
+
+      // 5. Save assistant message and citations
+      const assistantMsgId = crypto.randomUUID()
+      const now = new Date().toISOString()
+      this.msgRepo.create({
+        id: assistantMsgId,
+        conversationId: request.conversationId,
+        role: 'assistant',
         content: fullText,
-        modelId: modelIdUsed,
-        citations
+        modelId: modelIdUsed
+      })
+
+      if (citations.length > 0) {
+        const boundCitations = citations.map((c) => ({
+          ...c,
+          id: crypto.randomUUID(),
+          messageId: assistantMsgId,
+          createdAt: now
+        }))
+        this.msgRepo.addCitations(boundCitations)
+      }
+
+      // Auto title
+      if (history.length <= 2) {
+        const cleanTitle = request.prompt.slice(0, 30).trim()
+        if (cleanTitle) {
+          this.convRepo.updateTitle(request.conversationId, cleanTitle)
+        }
+      }
+
+      yield {
+        type: 'done',
+        response: {
+          messageId: assistantMsgId,
+          content: fullText,
+          modelId: modelIdUsed,
+          citations
+        }
+      }
+    } catch (err: unknown) {
+      if (signal?.aborted || isAbortError(err)) {
+        yield { type: 'done' }
+        return
+      }
+      const normalized = normalizeAIError(err)
+      yield {
+        type: 'error',
+        error: normalized.message,
+        errorCategory: normalized.category,
+        errorCode: normalized.code
       }
     }
   }

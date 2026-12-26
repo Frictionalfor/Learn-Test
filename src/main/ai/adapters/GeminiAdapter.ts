@@ -5,6 +5,7 @@ import type {
   ProviderConnectionConfig
 } from '../AIProvider'
 import type { Model, ConnectionResult } from '@shared/types/provider'
+import { isAbortError, sanitizeErrorMessage } from '../../utils/errorNormalizer'
 
 interface GeminiPart {
   text: string
@@ -42,6 +43,7 @@ export class GeminiAdapter implements AIProvider {
     if (
       clean === 'gemini-3.6-flash' ||
       clean === 'gemini-flash-latest' ||
+      clean === 'gemini-flash-lite-latest' ||
       clean === 'gemini-3.5-flash' ||
       clean === 'gemini-3.7-flash'
     ) {
@@ -146,7 +148,7 @@ export class GeminiAdapter implements AIProvider {
         modelsFound: count
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err))
       return { success: false, message: `Connection failed: ${msg}` }
     }
   }
@@ -306,8 +308,23 @@ export class GeminiAdapter implements AIProvider {
 
   private getCandidateModels(requestedModel?: string): string[] {
     const resolved = this.resolveModelName(requestedModel)
-    const list = [resolved, 'gemini-3.6-flash', 'gemini-flash-latest', 'gemini-3.5-flash']
+    const list = [
+      resolved,
+      'gemini-3.6-flash',
+      'gemini-flash-latest',
+      'gemini-3.5-flash',
+      'gemini-flash-lite-latest'
+    ]
     return Array.from(new Set(list))
+  }
+
+  private buildCandidateSignal(userSignal: AbortSignal | undefined, timeoutMs: number): AbortSignal {
+    const timeoutSignal = AbortSignal.timeout(timeoutMs)
+    if (!userSignal) return timeoutSignal
+    if (typeof AbortSignal.any === 'function') {
+      return AbortSignal.any([userSignal, timeoutSignal])
+    }
+    return userSignal
   }
 
   async chat(
@@ -335,7 +352,10 @@ export class GeminiAdapter implements AIProvider {
               'x-goog-api-key': config.apiKey
             },
             body: JSON.stringify(payload),
-            signal: request.signal || AbortSignal.timeout(60000)
+            signal: this.buildCandidateSignal(
+              request.signal,
+              i < candidates.length - 1 ? 15000 : 60000
+            )
           }
         )
 
@@ -345,9 +365,14 @@ export class GeminiAdapter implements AIProvider {
           const errText = await res.text().catch(() => '')
           try {
             const json = JSON.parse(errText)
-            lastError = json.error?.message || errText
+            lastError = sanitizeErrorMessage(json.error?.message || errText)
           } catch {
-            lastError = errText || res.statusText
+            lastError = sanitizeErrorMessage(errText || res.statusText)
+          }
+
+          // Auth errors apply to the whole key; do not waste requests cascading models
+          if (res.status === 401 || res.status === 403) {
+            break
           }
 
           // If there are more models in cascade, failover immediately
@@ -386,12 +411,15 @@ export class GeminiAdapter implements AIProvider {
           return parts.map((p) => p.text || '').join('')
         }
       } catch (err: unknown) {
-        lastError = err instanceof Error ? err.message : String(err)
+        if (request.signal?.aborted || (isAbortError(err) && !request.signal)) {
+          throw err
+        }
+        lastError = sanitizeErrorMessage(err instanceof Error ? err.message : String(err))
         if (i < candidates.length - 1) continue
       }
     }
 
-    throw new Error(`Gemini error (${lastStatus}): ${lastError}`)
+    throw new Error(`Gemini error (${lastStatus}): ${sanitizeErrorMessage(lastError)}`)
   }
 
   async *streamChat(
@@ -423,7 +451,10 @@ export class GeminiAdapter implements AIProvider {
               'x-goog-api-key': config.apiKey
             },
             body: JSON.stringify(payload),
-            signal: request.signal
+            signal: this.buildCandidateSignal(
+              request.signal,
+              i < candidates.length - 1 ? 15000 : 60000
+            )
           }
         )
 
@@ -432,9 +463,13 @@ export class GeminiAdapter implements AIProvider {
           const errText = await res.text().catch(() => '')
           try {
             const json = JSON.parse(errText)
-            lastError = json.error?.message || errText
+            lastError = sanitizeErrorMessage(json.error?.message || errText)
           } catch {
-            lastError = errText || res.statusText
+            lastError = sanitizeErrorMessage(errText || res.statusText)
+          }
+
+          if (res.status === 401 || res.status === 403) {
+            break
           }
 
           if (i < candidates.length - 1) {
@@ -465,7 +500,11 @@ export class GeminiAdapter implements AIProvider {
           break
         }
       } catch (err: unknown) {
-        lastError = err instanceof Error ? err.message : String(err)
+        if (request.signal?.aborted || (isAbortError(err) && !request.signal)) {
+          yield { type: 'done' }
+          return
+        }
+        lastError = sanitizeErrorMessage(err instanceof Error ? err.message : String(err))
         if (i < candidates.length - 1) continue
       }
     }
@@ -473,7 +512,7 @@ export class GeminiAdapter implements AIProvider {
     if (!streamRes || !streamRes.body) {
       yield {
         type: 'error',
-        error: `Gemini error (${lastStatus}): ${lastError}`
+        error: `Gemini error (${lastStatus}): ${sanitizeErrorMessage(lastError)}`
       }
       return
     }
