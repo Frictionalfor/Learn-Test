@@ -33,6 +33,8 @@ import {
   explainRequestSchema
 } from '@shared/schemas'
 import path from 'path'
+import type { FileImportAuthorization } from '../security/fileImportAuthorization'
+import { isAbortError, normalizeAIError, sanitizeErrorMessage } from '../utils/errorNormalizer'
 
 export interface AppServices {
   workspace: WorkspaceService
@@ -51,7 +53,10 @@ export interface AppServices {
 // Active streams map to allow true network abort
 const activeControllers = new Map<string, AbortController>()
 
-export function registerIpcHandlers(services: AppServices): void {
+export function registerIpcHandlers(
+  services: AppServices,
+  approvedFilePaths: FileImportAuthorization
+): void {
   // --- Workspace Handlers ---
   ipcMain.handle('workspace:list', async () => {
     return services.workspace.list()
@@ -141,6 +146,7 @@ export function registerIpcHandlers(services: AppServices): void {
 
     const filePath = result.filePaths[0]
     const fileName = path.basename(filePath)
+    approvedFilePaths.approve(filePath)
     return {
       canceled: false,
       filePath,
@@ -184,6 +190,7 @@ export function registerIpcHandlers(services: AppServices): void {
   })
 
   ipcMain.handle('ai:detectLocalModels', async () => {
+    if (process.env.LEARNTEST_DISABLE_LOCAL_DISCOVERY === '1') return []
     return services.ai.detectLocalModels()
   })
 
@@ -266,10 +273,19 @@ export function registerIpcHandlers(services: AppServices): void {
     const controller = new AbortController()
     activeControllers.set(requestId, controller)
 
+    const onSenderDestroyed = (): void => {
+      controller.abort()
+      activeControllers.delete(requestId)
+    }
+    event.sender.once('destroyed', onSenderDestroyed)
+
     try {
       const stream = services.chat.streamMessage(request, controller.signal)
       for await (const chunk of stream) {
         if (controller.signal.aborted) {
+          if (!event.sender.isDestroyed()) {
+            event.sender.send(channel, { type: 'done' })
+          }
           break
         }
         if (!event.sender.isDestroyed()) {
@@ -277,17 +293,25 @@ export function registerIpcHandlers(services: AppServices): void {
         }
       }
     } catch (err: unknown) {
-      if (controller.signal.aborted) {
+      if (controller.signal.aborted || isAbortError(err)) {
         if (!event.sender.isDestroyed()) {
           event.sender.send(channel, { type: 'done' })
         }
       } else {
-        const msg = err instanceof Error ? err.message : String(err)
+        const normalized = normalizeAIError(err)
         if (!event.sender.isDestroyed()) {
-          event.sender.send(channel, { type: 'error', error: msg })
+          event.sender.send(channel, {
+            type: 'error',
+            error: sanitizeErrorMessage(normalized.message),
+            errorCategory: normalized.category,
+            errorCode: normalized.code
+          })
         }
       }
     } finally {
+      if (!event.sender.isDestroyed()) {
+        event.sender.removeListener('destroyed', onSenderDestroyed)
+      }
       activeControllers.delete(requestId)
     }
   })
