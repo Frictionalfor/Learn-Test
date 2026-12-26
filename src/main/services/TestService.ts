@@ -54,7 +54,7 @@ export class TestService {
     // Retrieve context from sources if requested
     let contextPrompt = ''
     if (dto.sourceIds && dto.sourceIds.length > 0) {
-      const { formattedContext } = this.retriever.retrieve(
+      const { formattedContext } = await this.retriever.retrieveHybrid(
         dto.workspaceId,
         topic,
         { limit: 6, sourceIds: dto.sourceIds }
@@ -131,16 +131,20 @@ Strict validation requirements:
     const validatedQuestions: Question[] = []
     const testId = crypto.randomUUID()
     const now = new Date().toISOString()
+    let skippedCount = 0
 
     for (const q of parsed.questions) {
       const qType = q.type || 'mcq'
       if (qType === 'mcq') {
-        const trimmedOptions = (q.options || []).map((o) => o.trim())
+        const trimmedOptions = (q.options || []).map((o) => o.trim()).filter(Boolean)
         const trimmedAnswer = q.correctAnswer.trim()
         const matchIndex = trimmedOptions.findIndex(
           (o) => o.toLowerCase() === trimmedAnswer.toLowerCase()
         )
-        if (matchIndex === -1 || trimmedOptions.length < 2) continue
+        if (matchIndex === -1 || trimmedOptions.length < 2) {
+          skippedCount++
+          continue
+        }
 
         validatedQuestions.push({
           id: crypto.randomUUID(),
@@ -157,7 +161,10 @@ Strict validation requirements:
         const trimmedAnswer = q.correctAnswer.trim().toLowerCase()
         const normalizedAnswer =
           trimmedAnswer === 'true' ? 'True' : trimmedAnswer === 'false' ? 'False' : null
-        if (!normalizedAnswer) continue
+        if (!normalizedAnswer) {
+          skippedCount++
+          continue
+        }
 
         validatedQuestions.push({
           id: crypto.randomUUID(),
@@ -171,7 +178,10 @@ Strict validation requirements:
           createdAt: now
         })
       } else if (qType === 'short_answer') {
-        if (!q.correctAnswer.trim()) continue
+        if (!q.correctAnswer.trim()) {
+          skippedCount++
+          continue
+        }
 
         validatedQuestions.push({
           id: crypto.randomUUID(),
@@ -194,6 +204,17 @@ Strict validation requirements:
       )
     }
 
+    let generationWarning: string | undefined
+    if (validatedQuestions.length < count) {
+      const missingCount = count - validatedQuestions.length
+      if (skippedCount > 0) {
+        generationWarning = `Generated ${validatedQuestions.length} of ${count} requested questions (${skippedCount} malformed item${skippedCount === 1 ? '' : 's'} discarded).`
+      } else {
+        generationWarning = `Generated ${validatedQuestions.length} of ${count} requested questions (${missingCount} fewer than requested by the model).`
+      }
+      console.warn(`[TestService] ${generationWarning}`)
+    }
+
     const test: Test = {
       id: testId,
       workspaceId: dto.workspaceId,
@@ -201,7 +222,9 @@ Strict validation requirements:
       questionCount: validatedQuestions.length,
       difficulty,
       timeLimitSeconds: dto.timeLimitSeconds || validatedQuestions.length * 60,
-      createdAt: now
+      createdAt: now,
+      requestedQuestionCount: count,
+      generationWarning
     }
 
     this.testRepo.createTest(test, validatedQuestions)

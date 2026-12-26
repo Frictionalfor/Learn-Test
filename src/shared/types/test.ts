@@ -32,6 +32,8 @@ export interface Test {
   completedAt?: string | null
   score?: number | null
   percentage?: number | null
+  requestedQuestionCount?: number
+  generationWarning?: string
 }
 
 export interface GenerateTestDTO {
