@@ -14,6 +14,7 @@ interface TestState {
   isLoading: boolean
   isGenerating: boolean
   error: string | null
+  generationWarning: string | null
 
   loadTests: (workspaceId: string) => Promise<void>
   loadTestDetails: (testId: string) => Promise<void>
@@ -22,6 +23,7 @@ interface TestState {
   deleteTest: (testId: string, workspaceId: string) => Promise<void>
   clearActiveTest: () => void
   clearLastResult: () => void
+  clearGenerationWarning: () => void
 }
 
 export const useTestStore = create<TestState>((set, get) => ({
@@ -31,6 +33,7 @@ export const useTestStore = create<TestState>((set, get) => ({
   isLoading: false,
   isGenerating: false,
   error: null,
+  generationWarning: null,
 
   loadTests: async (workspaceId) => {
     set({ isLoading: true, error: null })
@@ -57,11 +60,14 @@ export const useTestStore = create<TestState>((set, get) => ({
   },
 
   generateTest: async (dto) => {
-    set({ isGenerating: true, error: null })
+    set({ isGenerating: true, error: null, generationWarning: null })
     try {
       const created = await window.learnTest.tests.generate(dto)
       await get().loadTests(dto.workspaceId)
       await get().loadTestDetails(created.id)
+      if (created.generationWarning) {
+        set({ generationWarning: created.generationWarning })
+      }
       return created
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -103,5 +109,6 @@ export const useTestStore = create<TestState>((set, get) => ({
   },
 
   clearActiveTest: () => set({ activeTest: null }),
-  clearLastResult: () => set({ lastResult: null })
+  clearLastResult: () => set({ lastResult: null }),
+  clearGenerationWarning: () => set({ generationWarning: null })
 }))

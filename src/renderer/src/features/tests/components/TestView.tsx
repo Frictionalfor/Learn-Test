@@ -30,13 +30,15 @@ export const TestView: React.FC = () => {
     isLoading,
     isGenerating,
     error,
+    generationWarning,
     loadTests,
     loadTestDetails,
     submitTest,
     deleteTest,
     generateTest,
     clearActiveTest,
-    clearLastResult
+    clearLastResult,
+    clearGenerationWarning
   } = useTestStore()
 
   const { sources } = useSourceStore()
@@ -211,6 +213,22 @@ export const TestView: React.FC = () => {
           <span>New Assessment</span>
         </button>
       </div>
+
+      {generationWarning && (
+        <div className="mt-4 p-3.5 bg-amber-950/20 border border-[var(--color-warning)] rounded-md text-xs font-mono text-[var(--color-warning)] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{generationWarning}</span>
+          </div>
+          <button
+            onClick={clearGenerationWarning}
+            className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--color-warning)] transition-colors"
+            title="Dismiss notice"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {error && (
         <div className="mt-4 p-3.5 bg-red-950/20 border border-[var(--color-danger)] rounded-md text-xs font-mono text-[var(--color-danger)] flex items-center justify-between">
@@ -519,6 +537,23 @@ export const TestView: React.FC = () => {
                   </button>
                 </div>
               </div>
+
+              {/* Shortened assessment warning */}
+              {generationWarning && (
+                <div className="mt-3 p-2.5 bg-amber-950/20 border border-[var(--color-warning)]/60 rounded-md text-[11px] font-mono text-[var(--color-warning)] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{generationWarning}</span>
+                  </div>
+                  <button
+                    onClick={clearGenerationWarning}
+                    className="p-0.5 rounded hover:bg-[var(--surface-hover)] text-[var(--color-warning)]"
+                    title="Dismiss notice"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
 
               {/* Question Navigation Pill Strip */}
               <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-[var(--border-subtle)] overflow-x-auto pb-0.5">
