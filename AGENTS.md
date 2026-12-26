@@ -1,8 +1,3 @@
-Absolutely. For **Learn&Test**, I’d make `AGENTS.md` much more specific than your global one because this application has some important architectural boundaries: Electron security, React renderer isolation, AI providers, local models, SQLite, RAG, and API-key handling.
-
-I’d use this as the project-level `AGENTS.md`:
-
-```md
 # Learn&Test — AI Development Instructions
 
 These instructions apply to all AI-assisted development sessions within the Learn&Test repository.
@@ -1355,31 +1350,3 @@ Fast
 The goal is not to produce the most code.
 
 The goal is to build a system that can grow from the MVP into the larger Learn&Test vision without having to be rewritten.
-```
-
-### One important change from your global `AGENTS.md`
-
-I'd keep your **global file** exactly for machine-wide rules, and make this one **project-specific**.
-
-So your structure becomes:
-
-```text
-~/
-└── AGENTS.md                 # Global rules for everything
-
-~/Projects/LearnAndTest/
-├── AGENTS.md                 # Learn&Test-specific rules
-├── PLAN.md
-├── IDEA.md
-├── ARCHITECTURE.md
-├── DATABASE.md
-├── PROVIDERS.md
-├── SECURITY.md
-└── ...
-```
-
-That gives your coding agents two layers of instructions:
-
-**Global:** how you want AI to behave on your machine.
-
-**Learn&Test:** how AI must behave specifically when touching this application.

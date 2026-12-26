@@ -1,19 +1,21 @@
 # Learn&Test — Security Audit Report
 
-**Date:** 2026-09-19  
-**Auditor:** Kilo (Security Reviewer Agent)  
-**Scope:** Electron security, secrets management, IPC, SQL injection, path traversal, file handling, external URLs, prompt injection, logging, AI output validation
+**Date:** 2026-09-19 (re-audited 2026-12-27)
+**Auditor:** Kilo (Security Reviewer Agent)
+**Scope:** Electron security, secrets management, IPC, SQL injection, path traversal, file handling, renderer HTML rendering, external URLs, prompt injection, logging, AI output validation
 
 ---
 
 ## Executive Summary
 
-The Learn&Test application demonstrates strong foundational security practices, particularly around credential storage, prompt injection defense, and SQL parameterization. However, several issues require attention before production use, most critically the disabled Electron sandbox and an arbitrary file-read path in the source import pipeline.
+The Learn&Test application has strong foundational security practices: Electron sandbox, Zod-validated IPC, parameterized SQL, OS-backed credential storage, and prompt-injection boundaries. The original Critical and High findings (sandbox, IPC validation, arbitrary file read, import size limits) have been remediated, along with the renderer HTML injection risk in the notes preview.
 
-| Severity | Count |
-|----------|-------|
-| Critical | 1 |
-| High | 3 |
+Remaining issues are Medium/Low hardening items around provider endpoint validation and provider error sanitization.
+
+| Severity | Open count |
+|----------|------------|
+| Critical | 0 |
+| High | 0 |
 | Medium | 4 |
 | Low | 2 |
 
@@ -21,17 +23,10 @@ The Learn&Test application demonstrates strong foundational security practices, 
 
 ## 1. Electron Security
 
-### Finding: Sandbox Disabled
+### Finding: Sandbox Disabled ✅ Resolved
 - **File:** `src/main/index.ts`
-- **Line:** 53
-- **Severity:** Critical
-- **Description:** The BrowserWindow is created with `sandbox: false`. The comment states "Required for custom preload script", but this is inaccurate — Electron supports custom preload scripts with the sandbox enabled. Disabling the sandbox removes a critical defense-in-depth layer, allowing the renderer (if exploited) broader access to the system.
-
-```ts
-sandbox: false // Required for custom preload script
-```
-
-- **Remediation:** Change to `sandbox: true`. Ensure the preload script does not use Node.js APIs that are unavailable in the sandboxed environment (the current preload only uses `contextBridge` and `ipcRenderer`, which are available in sandbox mode).
+- **Status:** Pass (re-audit 2026-12-27: `sandbox: true`)
+- **Evidence:** The BrowserWindow is created with `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`. The preload uses only `contextBridge` and `ipcRenderer`.
 
 ### Finding: Node.js APIs Not Exposed to Renderer ✅
 - **Status:** Pass
@@ -74,19 +69,10 @@ sandbox: false // Required for custom preload script
 
 ## 3. IPC Security
 
-### Finding: IPC Inputs Not Runtime-Validated
+### Finding: IPC Inputs Not Runtime-Validated ✅ Resolved
 - **File:** `src/main/ipc/registerIpcHandlers.ts`
-- **Severity:** High
-- **Description:** All IPC handlers pass renderer-provided arguments directly to service methods without runtime schema validation. While TypeScript types provide compile-time safety, a compromised or malicious renderer can send arbitrary runtime values. The project already depends on `zod` (used for AI output validation), but it is not applied to IPC inputs.
-
-- **Remediation:** Add Zod schemas for all IPC DTOs and validate inputs at the top of each handler. For example:
-  ```ts
-  const CreateWorkspaceSchema = z.object({ name: z.string().min(1), ... })
-  ipcMain.handle('workspace:create', async (_event, raw) => {
-    const dto = CreateWorkspaceSchema.parse(raw)
-    return services.workspace.create(dto)
-  })
-  ```
+- **Status:** Pass (re-audit 2026-12-27)
+- **Evidence:** All IPC handlers call `validateInput(<zod schema>, raw)` before passing data to services, and normalized errors are returned to the renderer.
 
 ### Finding: No Command Injection Risk ✅
 - **Status:** Pass
@@ -112,21 +98,10 @@ sandbox: false // Required for custom preload script
 
 ## 5. Path Traversal
 
-### Finding: Arbitrary File Read in Source Import
-- **File:** `src/main/services/SourceService.ts`
-- **Lines:** 54-57
-- **Severity:** High
-- **Description:** When importing a source, `dto.filePath` from the renderer is used directly with `fs.existsSync` and `fs.copyFileSync` without validating that the path resides within an allowed directory. Although the typical flow comes from the native file dialog, a compromised renderer could supply an arbitrary path (e.g., `/etc/shadow`) and read its contents.
-
-```ts
-if (dto.filePath && fs.existsSync(dto.filePath)) {
-  const stats = fs.statSync(dto.filePath)
-  fileSize = stats.size
-  fs.copyFileSync(dto.filePath, targetStoredPath)
-}
-```
-
-- **Remediation:** Validate `dto.filePath` using `PathValidator.isInsideDirectory` against a safe base (e.g., the user's home directory or the application's storage directory) before accessing it. Alternatively, rely solely on the file path returned by `source:selectFile` and verify it matches the dialog selection context.
+### Finding: Arbitrary File Read in Source Import ✅ Resolved
+- **Files:** `src/main/ipc/registerIpcHandlers.ts`, `src/main/services/SourceService.ts`, `src/main/security/fileImportAuthorization.ts`
+- **Status:** Pass (re-audit 2026-12-27)
+- **Evidence:** `source:selectFile` records the user-selected path in `FileImportAuthorization` (single-use, 10-minute TTL). `SourceService.importSource` calls `consume(dto.filePath)` and rejects any unapproved path with a `SECURITY` error before touching the filesystem. Storage paths are also verified with `PathValidator.isInsideDirectory`.
 
 ### Finding: Filename Sanitization Exists ✅
 - **Status:** Pass
@@ -136,13 +111,10 @@ if (dto.filePath && fs.existsSync(dto.filePath)) {
 
 ## 6. Unsafe File Handling
 
-### Finding: No File Size Limits on Imports
+### Finding: No File Size Limits on Imports ✅ Resolved
 - **File:** `src/main/services/SourceService.ts`
-- **Lines:** 48-63
-- **Severity:** High
-- **Description:** Imported documents are read and processed without any size check. A very large PDF or DOCX file could exhaust memory and crash the application (DoS).
-
-- **Remediation:** Enforce a maximum file size (e.g., 50-100 MB) before reading the file. Reject oversized imports with a clear error.
+- **Status:** Pass (re-audit 2026-12-27)
+- **Evidence:** Both `filePath` and `rawContent` imports enforce a 100 MB limit; oversized inputs are rejected with a `VALIDATION` error.
 
 ### Finding: PDF / DOCX Parsers Are Wrapped in Try/Catch ✅
 - **Status:** Pass
@@ -151,6 +123,12 @@ if (dto.filePath && fs.existsSync(dto.filePath)) {
 ### Finding: No Automatic Execution of Imported Content ✅
 - **Status:** Pass
 - **Evidence:** Imported files are only parsed for text extraction. No code execution or dynamic loading occurs.
+
+### Finding: Notes Preview HTML Injection ✅ Resolved
+- **Files:** `src/renderer/src/features/notes/components/NotesView.tsx`, `src/renderer/src/common/Prose.tsx`
+- **Status:** Pass (re-audit 2026-12-27)
+- **Description:** The notes preview previously converted Markdown inline formatting to HTML and inserted it with `dangerouslySetInnerHTML`, allowing crafted note content to execute script in the renderer.
+- **Remediation:** Notes now render through the shared `Prose` component, which builds React elements from plain text with no raw HTML insertion. An E2E regression test verifies embedded HTML is displayed literally and does not execute.
 
 ---
 
@@ -265,19 +243,23 @@ const url = `${endpoint}/models?key=${config.apiKey}`
 
 ## Prioritized Remediation Plan
 
-1. **Critical:** Enable `sandbox: true` in `BrowserWindow` configuration (`src/main/index.ts:53`).
-2. **High:** Validate `dto.filePath` in `SourceService.importSource` against an allowlisted base directory.
-3. **High:** Add file size limits to `SourceService.importSource`.
-4. **High:** Add Zod runtime validation for all IPC handler inputs.
-5. **Medium:** Pass Gemini API key via header/body instead of URL query string.
-6. **Medium:** Validate user-configured provider endpoints to block private/internal IP ranges.
-7. **Medium:** Sanitize `console.error` output in renderer stores.
-8. **Medium:** Strip or sanitize provider error response bodies before propagating to UI.
+Completed (2026-12-27):
+1. **Critical:** `sandbox: true` enabled in `BrowserWindow` configuration.
+2. **High:** `dto.filePath` authorized via native dialog grant (`FileImportAuthorization`) before `SourceService` reads it.
+3. **High:** 100 MB size limit enforced on file and raw-content imports.
+4. **High:** Zod runtime validation added for all IPC handler inputs.
+5. **High:** Removed `dangerouslySetInnerHTML` from the notes preview; uses safe `Prose` renderer.
+
+Remaining:
+6. **Medium:** Pass Gemini API key via header/body instead of URL query string.
+7. **Medium:** Validate user-configured provider endpoints to block private/internal IP ranges.
+8. **Medium:** Sanitize `console.error` output in renderer stores.
+9. **Medium:** Strip or sanitize provider error response bodies before propagating to UI.
 
 ---
 
 ## Compliance Notes
 
-- **OWASP Top 10:** Addresses A01 (Broken Access Control) via sandbox + IPC boundaries, A02 (Cryptographic Failures) via secure credential storage, A03 (Injection) via parameterized SQL and prompt injection boundaries, A05 (Security Misconfiguration) via Electron hardening.
-- **Electron Security Best Practices:** The application is very close to compliance; the primary gap is the disabled sandbox.
+- **OWASP Top 10:** Addresses A01 (Broken Access Control) via sandbox, dialog-scoped file import authorization, and IPC boundaries; A02 (Cryptographic Failures) via secure credential storage; A03 (Injection) via parameterized SQL, safe renderer output, and prompt injection boundaries; A05 (Security Misconfiguration) via Electron hardening.
+- **Electron Security Best Practices:** Sandbox, context isolation, nodeIntegration disabled, and narrowly scoped preload bridge are in place.
 - **Local-First Privacy:** Credentials remain local; cloud fallback is explicitly gated by privacy mode.

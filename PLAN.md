@@ -348,13 +348,17 @@ Search across:
 - [x] Test → Evaluation
 
 ### E2E
-- [ ] Create workspace
-- [ ] Import document
-- [ ] Ask question
-- [ ] Switch model
-- [ ] Generate test
-- [ ] Complete test
-- [ ] Generate flashcards
+- [x] Create workspace (UI)
+- [x] Import document (UI, pasted text)
+- [x] Indexed source verification and global search (UI/IPC)
+- [x] Safe notes preview (UI regression test)
+- [ ] Ask question (requires live AI provider)
+- [ ] Switch model (requires live AI provider)
+- [ ] Generate test (requires live AI provider)
+- [ ] Complete test (requires live AI provider)
+- [ ] Generate flashcards (requires live AI provider)
+
+The automated E2E suite runs against an isolated temporary userData directory with local model discovery disabled, so it is deterministic and does not require external credentials or a running local runtime.
 
 ## Phase 27 — Accessibility
 - [x] Keyboard navigation
