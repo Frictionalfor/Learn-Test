@@ -5,6 +5,7 @@ import type {
   ProviderConnectionConfig
 } from '../AIProvider'
 import type { Model, ConnectionResult } from '@shared/types/provider'
+import { isAbortError, sanitizeErrorMessage } from '../../utils/errorNormalizer'
 
 export class AnthropicAdapter implements AIProvider {
   readonly id = 'anthropic'
@@ -55,10 +56,10 @@ export class AnthropicAdapter implements AIProvider {
         }
       }
 
-      const errText = await res.text().catch(() => '')
+      const errText = sanitizeErrorMessage(await res.text().catch(() => ''))
       return { success: false, message: `Anthropic returned status ${res.status}: ${errText}` }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err))
       return { success: false, message: `Connection failed: ${msg}` }
     }
   }
@@ -124,11 +125,11 @@ export class AnthropicAdapter implements AIProvider {
         messages: userAndAssistantMsgs,
         temperature: request.temperature ?? 0.7
       }),
-      signal: AbortSignal.timeout(60000)
+      signal: request.signal || AbortSignal.timeout(60000)
     })
 
     if (!res.ok) {
-      const errText = await res.text().catch(() => '')
+      const errText = sanitizeErrorMessage(await res.text().catch(() => ''))
       throw new Error(`Anthropic error (${res.status}): ${errText || res.statusText}`)
     }
 
@@ -154,22 +155,31 @@ export class AnthropicAdapter implements AIProvider {
       .filter((m) => m.role !== 'system')
       .map((m) => ({ role: m.role, content: m.content }))
 
-    const res = await fetch(`${endpoint}/messages`, {
-      method: 'POST',
-      headers: this.getHeaders(config),
-      body: JSON.stringify({
-        model: request.modelId.replace(/^anthropic:/, '') || 'claude-3-5-sonnet-20241022',
-        max_tokens: request.maxTokens || 4096,
-        system: systemMsg?.content,
-        messages: userAndAssistantMsgs,
-        temperature: request.temperature ?? 0.7,
-        stream: true
-      }),
-      signal: request.signal
-    })
+    let res: Response
+    try {
+      res = await fetch(`${endpoint}/messages`, {
+        method: 'POST',
+        headers: this.getHeaders(config),
+        body: JSON.stringify({
+          model: request.modelId.replace(/^anthropic:/, '') || 'claude-3-5-sonnet-20241022',
+          max_tokens: request.maxTokens || 4096,
+          system: systemMsg?.content,
+          messages: userAndAssistantMsgs,
+          temperature: request.temperature ?? 0.7,
+          stream: true
+        }),
+        signal: request.signal
+      })
+    } catch (err: unknown) {
+      if (isAbortError(err) || request.signal?.aborted) {
+        yield { type: 'done' }
+        return
+      }
+      throw err
+    }
 
     if (!res.ok || !res.body) {
-      const errText = await res.text().catch(() => '')
+      const errText = sanitizeErrorMessage(await res.text().catch(() => ''))
       yield {
         type: 'error',
         error: `Anthropic error (${res.status}): ${errText || res.statusText}`
