@@ -1,4 +1,5 @@
 import type { EmbeddingProvider } from './EmbeddingProvider'
+import { sanitizeErrorMessage } from '../../utils/errorNormalizer'
 
 export class OllamaEmbeddingProvider implements EmbeddingProvider {
   readonly id = 'ollama-embeddings'
@@ -20,7 +21,8 @@ export class OllamaEmbeddingProvider implements EmbeddingProvider {
       signal: AbortSignal.timeout(10000)
     })
     if (!res.ok) {
-      throw new Error(`Ollama embedding failed with status ${res.status}`)
+      const errText = sanitizeErrorMessage(await res.text().catch(() => ''))
+      throw new Error(`Ollama embedding failed (${res.status}): ${errText || res.statusText}`)
     }
     const data = (await res.json()) as { embedding: number[] }
     return data.embedding || []

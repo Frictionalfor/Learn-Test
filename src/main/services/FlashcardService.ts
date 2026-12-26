@@ -58,7 +58,7 @@ export class FlashcardService {
 
     let contextPrompt = ''
     if (dto.sourceIds && dto.sourceIds.length > 0) {
-      const { formattedContext } = this.retriever.retrieve(
+      const { formattedContext } = await this.retriever.retrieveHybrid(
         dto.workspaceId,
         topic,
         { limit: 5, sourceIds: dto.sourceIds }
