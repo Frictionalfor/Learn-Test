@@ -32,17 +32,17 @@
 - **Grounded Chat & Citations:** Multi-turn SQLite history, streaming responses with cancellation, clickable excerpt citations, runtime model switching, and safe Markdown rendering (`Prose` component; no `dangerouslySetInnerHTML`).
 - **Local-Only Privacy Mode:** Global toggle that blocks cloud providers and prevents silent cloud fallback.
 - **Assessments & Active Recall:** AI-generated MCQs with Zod schema validation and discrepancy warnings when malformed items are skipped, timed quiz mode, and SM-2 spaced-repetition flashcards.
-- **Notes, Synthesis, Pomodoro & Analytics:** Obsidian-style matte graphite & violet UI, Markdown notes with **PDF, DOCX, and TXT export**, summarization/explanation tools, focus timer, study ledger, global search, and workspace export.
-- **Device Sync (QR + OTP):** Encrypted peer-to-peer LAN sync (`learntest-sync-v1`, AES-256-GCM + shared 6-digit OTP) for notes, flashcards, quiz attempts, and study sessions with **Sync whenever** and **Ask before syncing** modes.
+- **Notes, Synthesis, Pomodoro & Analytics:** Unified Paper & Emerald UI (matched dark slate `#12161A` / `#181E23` surfaces and WCAG AA contrast), Markdown notes with **PDF, DOCX, and TXT export**, summarization/explanation tools, focus timer, study ledger, global search, and workspace export.
+- **Device Sync (QR + OTP):** Encrypted peer-to-peer LAN sync (`learntest-sync-v1`, AES-256-GCM + shared 6-digit OTP) for notes, flashcards, quiz attempts, and study sessions with **Sync whenever** and **Ask before syncing** modes plus live syncing progress animation.
 - **Electron Security:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, dialog-authorized file imports, OS-backed credential encryption (`safeStorage` with hardened AES-256-GCM fallback), and secret redaction.
 
 ## Android App (`android/`)
 
-A native Kotlin + Jetpack Compose companion app using the **Obsidian** matte graphite & violet design system:
+A native Kotlin + Jetpack Compose companion app using the unified **Paper & Emerald** design system:
 
 - **Sources:** SAF import for PDF (`pdfbox-android`), DOCX (ZIP/XML pull parser with decompression cap), Markdown, and TXT, plus pasted text indexing and chunk search.
 - **Notes:** Unboxed Markdown notes with a Write/Preview bottom sheet, zero-WebView safe Compose Markdown renderer (`SafeMarkdown`), and **PDF, DOCX, and TXT export** (single note or all notes).
-- **Device Sync:** QR code + 6-digit shared OTP LAN sync (`learntest-sync-v1`, AES-256-GCM) compatible with Desktop, with **Sync whenever** and **Ask before syncing** modes.
+- **Device Sync:** QR code + 6-digit shared OTP LAN sync (`learntest-sync-v1`, AES-256-GCM) compatible with Desktop, with **Sync whenever** and **Ask before syncing** modes plus animated syncing status.
 - **Study:** SM-2 flashcards (`Again` / `Hard` / `Good` / `Easy`), manual & AI-drafted quizzes with strict JSON validation, and summary/outline generation.
 - **Chat:** Streaming SSE answers with Stop button, clickable source citations, and keyed-only fallback across saved cloud API keys.
 - **Tools:** Global search, typographic Pomodoro focus timer, ruled progress ledger, quiz score bars, API key management, and JSON workspace backup export (never includes keys).
