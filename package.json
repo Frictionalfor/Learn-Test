@@ -1,5 +1,6 @@
 {
   "name": "learntest",
+  "desktopName": "Learn and Test",
   "version": "1.0.0",
   "description": "AI-powered learning and assessment workspace",
   "author": "Learn&Test Authors <authors@learntest.app>",
@@ -11,7 +12,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "package:linux": "electron-vite build && electron-builder --linux AppImage deb --x64 --publish never",
+    "package:win": "electron-vite build && electron-builder --win nsis --x64 --publish never",
+    "package:mac": "electron-vite build && electron-builder --mac dmg --x64 --publish never"
   },
   "dependencies": {
     "better-sqlite3": "^13.0.3",
@@ -36,6 +40,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "autoprefixer": "^10.6.1",
     "electron": "^44.4.2",
+    "electron-builder": "26.18.0",
     "electron-vite": "^5.0.0",
     "playwright": "^1.63.0",
     "postcss": "^8.5.28",
