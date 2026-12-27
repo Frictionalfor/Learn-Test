@@ -1,5 +1,7 @@
 # Learn&Test — Technical Architecture
 
+> An open-source product of Krow, created by Swanand Gajkeshwar. Current release: `v26.0.1`.
+
 ## 1. Stack
 
 - Electron
