@@ -58,4 +58,11 @@ describe('release v26.0.1 parity', () => {
     expect(readme).toContain('Created by Swanand Gajkeshwar.')
     expect(readme).toContain('CHANGELOG.md')
   })
+
+  it('ensures release.yml builds Android APK and generates SHA256SUMS.txt', () => {
+    const workflow = read('.github/workflows/release.yml')
+    expect(workflow).toContain('build-android:')
+    expect(workflow).toContain('SHA256SUMS.txt')
+    expect(workflow).toContain('dist-release/*')
+  })
 })
