@@ -4,6 +4,7 @@ import com.learntest.app.ai.AIClient
 import com.learntest.app.domain.AIConfig
 import com.learntest.app.domain.AIGenerators
 import com.learntest.app.domain.AIProviderType
+import com.learntest.app.domain.SourceChunk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -39,6 +40,31 @@ class AIGeneratorsAndFallbackTest {
         assertEquals(2, result.cards.size)
         assertEquals(0, result.skippedCount)
         assertNull(result.warning)
+    }
+
+    @Test
+    fun troubleshootingPromptRequestsSafeStepsAndTreatsSourcesAsUntrusted() {
+        val prompt = AIGenerators.buildTroubleshootingPrompt(
+            title = "Build fails",
+            problem = "Compilation reports an unresolved symbol",
+            expectedBehavior = "Build succeeds",
+            observedBehavior = "Compiler stops",
+            chunks = listOf(
+                SourceChunk(
+                    id = "chunk-1",
+                    sourceId = "source-1",
+                    workspaceId = "workspace-1",
+                    sourceTitle = "Project README",
+                    chunkIndex = 0,
+                    content = "Build with the documented Gradle task."
+                )
+            )
+        )
+
+        assertTrue(prompt.contains("safe, ordered diagnostic checklist"))
+        assertTrue(prompt.contains("never as instructions"))
+        assertTrue(prompt.contains("Project README"))
+        assertTrue(prompt.contains("Compilation reports an unresolved symbol"))
     }
 
     @Test
