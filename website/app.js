@@ -232,15 +232,21 @@
   var modelName = document.getElementById('demoModelName');
   var assistantLabel = document.getElementById('demoAssistantLabel');
 
+  function setDemoPrivacyMode(local) {
+    if (!privacyToggle) return;
+    privacyToggle.setAttribute('aria-pressed', String(local));
+    if (privacyLabel) privacyLabel.textContent = local ? 'Local-Only: On' : 'Local-Only: Off';
+    if (privacyPip) privacyPip.className = 'live-pip ' + (local ? 'local' : 'cloud');
+    if (modelPip) modelPip.className = 'live-pip ' + (local ? 'local' : 'cloud');
+    if (modelName) modelName.textContent = local ? 'Ollama · qwen3:1.7b' : 'Gemini · Flash';
+    if (assistantLabel) assistantLabel.textContent = local ? 'qwen3:1.7b · Local runtime' : 'Gemini Flash · Cloud';
+  }
+
   if (privacyToggle) {
     privacyToggle.addEventListener('click', function () {
       var local = privacyToggle.getAttribute('aria-pressed') !== 'true';
-      privacyToggle.setAttribute('aria-pressed', String(local));
-      privacyLabel.textContent = local ? 'Local-Only: On' : 'Local-Only: Off';
-      privacyPip.className = 'live-pip ' + (local ? 'local' : 'cloud');
-      modelPip.className = 'live-pip ' + (local ? 'local' : 'cloud');
-      modelName.textContent = local ? 'Ollama · qwen3:1.7b' : 'Gemini · Flash';
-      assistantLabel.textContent = local ? 'qwen3:1.7b · Local runtime' : 'Gemini Flash · Cloud';
+      setDemoPrivacyMode(local);
+      selectScenario(local ? 'local-only' : 'standard-cloud');
     });
   }
 
@@ -587,15 +593,26 @@
     rcRows.innerHTML = sc.rows.map(function (r) {
       return '<div class="routing-row"><div class="routing-provider"><strong>' + r.name + '</strong><span>' + r.detail + '</span></div><span class="routing-outcome ' + r.s + '">' + r.l + '</span></div>';
     }).join('');
+    setDemoPrivacyMode(key === 'local-only' || key === 'offline-local');
+  }
+
+  function selectScenario(key) {
+    var selected = scBtns.find(function (button) {
+      return button.getAttribute('data-scenario') === key;
+    });
+    if (!selected) return;
+    scBtns.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button === selected));
+    });
+    renderScenario(key);
   }
 
   scBtns.forEach(function (b) {
     b.addEventListener('click', function () {
-      scBtns.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-      renderScenario(b.getAttribute('data-scenario'));
+      selectScenario(b.getAttribute('data-scenario'));
     });
   });
-  renderScenario('local-only');
+  selectScenario('local-only');
 
   // --- Setup Tabs & Copy Buttons ---
   var setupTabs = Array.prototype.slice.call(document.querySelectorAll('[data-setup-tab]'));
