@@ -1,0 +1,16 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const ROOT = path.resolve(__dirname, '..')
+const read = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+
+describe('release v26.0.1 parity', () => {
+  it('keeps package.json and android build.gradle.kts versions aligned', () => {
+    const pkg = JSON.parse(read('package.json')) as { version: string }
+    const gradle = read('android/app/build.gradle.kts')
+    expect(pkg.version).toBe('26.0.1')
+    expect(gradle).toContain(`versionName = "${pkg.version}"`)
+    expect(gradle).toContain('versionCode = 26001')
+  })
+})
