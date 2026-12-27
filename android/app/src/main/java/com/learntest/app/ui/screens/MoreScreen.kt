@@ -1,8 +1,12 @@
 package com.learntest.app.ui.screens
 
 import android.net.Uri
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,10 +25,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -33,12 +39,23 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.learntest.app.data.PairedDevice
+import com.learntest.app.data.PendingSyncRequest
+import com.learntest.app.data.SyncMode
+import com.learntest.app.data.SyncPairingSession
 import com.learntest.app.domain.AIConfig
 import com.learntest.app.domain.AnalyticsSummary
 import com.learntest.app.domain.GlobalSearchHit
@@ -63,8 +80,23 @@ fun MoreScreen(
     onTogglePomodoro: () -> Unit,
     onResetPomodoro: () -> Unit,
     onOpenApiKeys: () -> Unit,
-    onExportUri: (Uri) -> Unit
+    onExportUri: (Uri) -> Unit,
+    syncMode: SyncMode,
+    pairedDevices: List<PairedDevice>,
+    pendingSyncRequests: List<PendingSyncRequest>,
+    activePairing: SyncPairingSession?,
+    isSyncWorking: Boolean,
+    onSetSyncMode: (SyncMode) -> Unit,
+    onStartPairing: () -> Unit,
+    onPairWithPeer: (String, String) -> Unit,
+    onSyncNow: (String) -> Unit,
+    onApprovePending: (String) -> Unit,
+    onRejectPending: (String) -> Unit,
+    onRemovePeer: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    var pairUriInput by remember { mutableStateOf("") }
+    var otpInput by remember { mutableStateOf("") }
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -300,6 +332,198 @@ fun MoreScreen(
                     )
                 }
                 Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+
+        // Device Sync Section (QR + 6-digit OTP + 2 modes)
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SectionTitle("Device sync")
+                Text(
+                    "Sync notes and study progress between phone and laptop over your local network with QR pairing, a shared 6-digit OTP, and AES-256-GCM encryption.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                // 2 Sync mode options
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SyncMode.entries.forEach { mode ->
+                        val selected = syncMode == mode
+                        if (selected) {
+                            Button(
+                                onClick = { onSetSyncMode(mode) },
+                                enabled = !isSyncWorking,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(mode.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        } else {
+                            OutlinedButton(
+                                onClick = { onSetSyncMode(mode) },
+                                enabled = !isSyncWorking,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(mode.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+
+                // Pending approval requests (Ask mode)
+                if (pendingSyncRequests.isNotEmpty()) {
+                    pendingSyncRequests.forEach { req ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                "${req.peerName} wants to sync",
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                "${req.noteCount} notes · ${req.flashcardCount} cards · ${req.sessionCount} sessions · ${req.quizAttemptCount} quizzes",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { onApprovePending(req.id) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Approve")
+                                }
+                                OutlinedButton(
+                                    onClick = { onRejectPending(req.id) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Decline")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Host QR & OTP pairing
+                OutlinedButton(
+                    onClick = onStartPairing,
+                    enabled = !isSyncWorking,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (activePairing == null) "Generate QR & OTP" else "Regenerate QR & OTP")
+                }
+
+                if (activePairing != null) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        activePairing.qrBitmap?.let { bmp ->
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = "Device Sync QR Code",
+                                modifier = Modifier.size(190.dp)
+                            )
+                        }
+                        Text(
+                            "Shared OTP: ${activePairing.otp}",
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace)
+                        )
+                        Text(
+                            "${activePairing.host}:${activePairing.port}",
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(
+                            onClick = {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                cm.setPrimaryClip(ClipData.newPlainText("Learn&Test pairing URI", activePairing.pairingUri))
+                            }
+                        ) {
+                            Text("Copy pairing URI")
+                        }
+                    }
+                }
+
+                // Connect to another device
+                OutlinedTextField(
+                    value = pairUriInput,
+                    onValueChange = { pairUriInput = it },
+                    label = { Text("Pairing URI (learntest-sync://pair?...)") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = otpInput,
+                    onValueChange = { otpInput = it.filter(Char::isDigit).take(6) },
+                    label = { Text("6-digit OTP") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = {
+                        onPairWithPeer(pairUriInput.trim(), otpInput.trim())
+                        pairUriInput = ""
+                        otpInput = ""
+                    },
+                    enabled = !isSyncWorking && pairUriInput.isNotBlank() && otpInput.length == 6,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Pair & sync")
+                }
+
+                // Paired devices list
+                if (pairedDevices.isNotEmpty()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text(
+                        "Paired devices (${pairedDevices.size})",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    pairedDevices.forEach { peer ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(peer.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    "${peer.host}:${peer.port}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(onClick = { onSyncNow(peer.id) }, enabled = !isSyncWorking) {
+                                Text("Sync")
+                            }
+                            IconButton(onClick = { onRemovePeer(peer.id) }) {
+                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Unpair ${peer.name}")
+                            }
+                        }
+                    }
+                }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
