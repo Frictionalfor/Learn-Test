@@ -120,6 +120,69 @@ This is content for section two.`
     expect(formattedContext).toContain('END RETRIEVED REFERENCE MATERIAL')
   })
 
+  it('retrieves workspace material without requiring a matching search term', () => {
+    const wsRepo = new WorkspaceRepository(dbConn.instance)
+    const srcRepo = new SourceRepository(dbConn.instance)
+    const docRepo = new DocumentRepository(dbConn.instance)
+    const chunkRepo = new ChunkRepository(dbConn.instance)
+    const workspace = wsRepo.create({ name: 'Summary Workspace' })
+    const selectedSource = srcRepo.create({
+      id: 'summary-source',
+      workspaceId: workspace.id,
+      name: 'biology.txt',
+      type: 'txt',
+      status: 'ready'
+    })
+    const otherSource = srcRepo.create({
+      id: 'other-summary-source',
+      workspaceId: workspace.id,
+      name: 'history.txt',
+      type: 'txt',
+      status: 'ready'
+    })
+
+    docRepo.create({
+      id: 'summary-document',
+      sourceId: selectedSource.id,
+      textContent: 'Photosynthesis stores sunlight as chemical energy.'
+    })
+    docRepo.create({
+      id: 'other-summary-document',
+      sourceId: otherSource.id,
+      textContent: 'The Roman Republic had elected magistrates.'
+    })
+    chunkRepo.insertBatch([
+      {
+        id: 'summary-chunk',
+        documentId: 'summary-document',
+        sourceId: selectedSource.id,
+        workspaceId: workspace.id,
+        chunkIndex: 0,
+        content: 'Photosynthesis stores sunlight as chemical energy.',
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: 'other-summary-chunk',
+        documentId: 'other-summary-document',
+        sourceId: otherSource.id,
+        workspaceId: workspace.id,
+        chunkIndex: 0,
+        content: 'The Roman Republic had elected magistrates.',
+        createdAt: new Date().toISOString()
+      }
+    ])
+
+    const retriever = new Retriever(chunkRepo, srcRepo)
+    const result = retriever.retrieveWorkspaceMaterial(workspace.id, {
+      limit: 8,
+      sourceIds: [selectedSource.id]
+    })
+
+    expect(result.formattedContext).toContain('Photosynthesis')
+    expect(result.formattedContext).not.toContain('Roman Republic')
+    expect(result.citations).toHaveLength(1)
+  })
+
   it('runs complete import pipeline on real markdown content and performs FTS5 retrieval', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rag-pipeline-test-'))
     const wsRepo = new WorkspaceRepository(dbConn.instance)

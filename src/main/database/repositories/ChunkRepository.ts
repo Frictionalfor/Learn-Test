@@ -71,6 +71,34 @@ export class ChunkRepository {
     return rows
   }
 
+  listByWorkspace(
+    workspaceId: string,
+    limit: number,
+    sourceIds?: string[]
+  ): DocumentChunk[] {
+    let sql = `
+      SELECT id, document_id as documentId, source_id as sourceId,
+             workspace_id as workspaceId, chunk_index as chunkIndex,
+             content, page_number as pageNumber, section,
+             start_offset as startOffset, end_offset as endOffset,
+             created_at as createdAt
+      FROM document_chunks
+      WHERE workspace_id = ?
+    `
+    const params: (string | number)[] = [workspaceId]
+
+    if (sourceIds && sourceIds.length > 0) {
+      const placeholders = sourceIds.map(() => '?').join(',')
+      sql += ` AND source_id IN (${placeholders})`
+      params.push(...sourceIds)
+    }
+
+    sql += ' ORDER BY created_at DESC, chunk_index ASC LIMIT ?'
+    params.push(limit)
+
+    return this.db.prepare(sql).all(...params) as DocumentChunk[]
+  }
+
   /**
    * Performs full-text search against indexed chunks using SQLite FTS5 BM25.
    */
