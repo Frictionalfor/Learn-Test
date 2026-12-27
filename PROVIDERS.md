@@ -17,6 +17,20 @@ Initial targets:
 
 The provider system must remain extensible.
 
+### Platform Support Matrix
+
+| Provider | Desktop (Electron) | Android (HTTPS API-Key Only) |
+| :--- | :--- | :--- |
+| **Ollama (Local)** | Supported (`http://127.0.0.1:11434`, auto-discovery, embeddings) | Not used |
+| **LM Studio (Local)** | Supported (`http://127.0.0.1:1234/v1`, auto-discovery, embeddings) | Not used |
+| **Google Gemini** | Supported (`safeStorage` key + resilient fallback) | Supported (`x-goog-api-key` + SSE streaming) |
+| **OpenAI** | Supported (`safeStorage` key) | Supported (`Authorization: Bearer` + SSE streaming) |
+| **Anthropic Claude** | Supported (`safeStorage` key) | Supported (`x-api-key` + `anthropic-version` SSE streaming) |
+| **OpenRouter** | Supported (`safeStorage` key) | Supported (`Authorization: Bearer` + SSE streaming) |
+| **Custom OpenAI-Compatible** | Supported (HTTP/HTTPS) | Supported (**HTTPS only**) |
+
+On Android, automatic backup fallback only considers cloud providers that already have an encrypted API key saved in Android Keystore.
+
 ## 3. Architecture
 
 ```text
