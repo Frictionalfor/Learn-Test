@@ -42,6 +42,20 @@ import type {
 } from './learning'
 import type { WorkspaceAnalytics } from './analytics'
 import type { SearchResultItem } from './search'
+import type {
+  AnalyzeTroubleshootingCaseDTO,
+  CreateTroubleshootingCaseDTO,
+  TroubleshootingCase,
+  UpdateTroubleshootingCaseDTO
+} from './troubleshooting'
+import type {
+  NoteExportFormat,
+  NoteExportResult,
+  SyncMergeSummary,
+  SyncMode,
+  SyncPairingSession,
+  SyncStatus
+} from './sync'
 
 export interface FileSelectionResult {
   canceled: boolean
@@ -97,6 +111,17 @@ export interface LearnTestAPI {
     ) => () => void // Returns cleanup/unsubscribe function
     stopStream: (requestId: string) => Promise<void>
   }
+  troubleshooting: {
+    list: (workspaceId: string) => Promise<TroubleshootingCase[]>
+    create: (dto: CreateTroubleshootingCaseDTO) => Promise<TroubleshootingCase>
+    analyze: (id: string, dto: AnalyzeTroubleshootingCaseDTO) => Promise<TroubleshootingCase>
+    update: (
+      id: string,
+      workspaceId: string,
+      dto: UpdateTroubleshootingCaseDTO
+    ) => Promise<TroubleshootingCase>
+    delete: (id: string, workspaceId: string) => Promise<boolean>
+  }
   tests: {
     list: (workspaceId: string) => Promise<Test[]>
     get: (testId: string) => Promise<{ test: Test; questions: Question[] } | null>
@@ -131,6 +156,28 @@ export interface LearnTestAPI {
   export: {
     exportWorkspace: (workspaceId: string) => Promise<{ json: string; filename: string }>
     exportNotesMarkdown: (workspaceId: string) => Promise<{ markdown: string; filename: string }>
+    exportNote: (noteId: string, format: NoteExportFormat) => Promise<NoteExportResult>
+    exportAllNotes: (workspaceId: string, format: NoteExportFormat) => Promise<NoteExportResult>
+  }
+  sync: {
+    getStatus: () => Promise<SyncStatus>
+    setMode: (mode: SyncMode) => Promise<SyncStatus>
+    startPairing: () => Promise<SyncPairingSession>
+    pairWithPeer: (
+      pairingUri: string,
+      otp: string,
+      workspaceId: string
+    ) => Promise<{ status: SyncStatus; summary: SyncMergeSummary | null; queued: boolean }>
+    syncNow: (
+      peerId: string,
+      workspaceId: string
+    ) => Promise<{ status: SyncStatus; summary: SyncMergeSummary | null; queued: boolean }>
+    approvePending: (
+      requestId: string,
+      workspaceId: string
+    ) => Promise<{ status: SyncStatus; summary: SyncMergeSummary }>
+    rejectPending: (requestId: string) => Promise<SyncStatus>
+    removePeer: (peerId: string) => Promise<SyncStatus>
   }
   system: {
     getAppInfo: () => Promise<{ version: string; platform: string }>

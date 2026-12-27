@@ -15,6 +15,7 @@ import { ModelRepository } from './database/repositories/ModelRepository'
 import { TestRepository } from './database/repositories/TestRepository'
 import { FlashcardRepository } from './database/repositories/FlashcardRepository'
 import { NoteRepository } from './database/repositories/NoteRepository'
+import { TroubleshootingRepository } from './database/repositories/TroubleshootingRepository'
 import { SettingsRepository } from './database/repositories/SettingsRepository'
 import { ParserRegistry } from './rag/parsers/ParserRegistry'
 import { DocumentChunker } from './rag/chunker'
@@ -30,11 +31,13 @@ import { ChatService } from './services/ChatService'
 import { TestService } from './services/TestService'
 import { FlashcardService } from './services/FlashcardService'
 import { NoteService } from './services/NoteService'
+import { TroubleshootingService } from './services/TroubleshootingService'
 import { AIService } from './services/AIService'
 import { LearningToolsService } from './services/LearningToolsService'
 import { AnalyticsService } from './services/AnalyticsService'
 import { SearchService } from './services/SearchService'
 import { ExportService } from './services/ExportService'
+import { SyncService } from './services/SyncService'
 import { registerIpcHandlers } from './ipc/registerIpcHandlers'
 
 if (process.env.LEARNTEST_USER_DATA_DIR) {
@@ -121,6 +124,7 @@ app.whenReady().then(async () => {
   const testRepo = new TestRepository(db)
   const flashcardRepo = new FlashcardRepository(db)
   const noteRepo = new NoteRepository(db)
+  const troubleshootingRepo = new TroubleshootingRepository(db)
   const settingsRepo = new SettingsRepository(db)
 
   // Security & Storage
@@ -162,6 +166,11 @@ app.whenReady().then(async () => {
   const testService = new TestService(testRepo, retriever, aiGateway)
   const flashcardService = new FlashcardService(flashcardRepo, retriever, aiGateway)
   const noteService = new NoteService(noteRepo)
+  const troubleshootingService = new TroubleshootingService(
+    troubleshootingRepo,
+    retriever,
+    aiGateway
+  )
   const aiService = new AIService(
     providerRepo,
     credRepo,
@@ -185,6 +194,7 @@ app.whenReady().then(async () => {
     flashcardRepo,
     testRepo
   )
+  const syncService = new SyncService(db, settingsRepo, workspaceRepo, credStorage)
 
   // Register Secure IPC Handlers
   registerIpcHandlers({
@@ -194,12 +204,18 @@ app.whenReady().then(async () => {
     test: testService,
     flashcard: flashcardService,
     note: noteService,
+    troubleshooting: troubleshootingService,
     ai: aiService,
     learning: learningToolsService,
     analytics: analyticsService,
     search: searchService,
-    export: exportService
+    export: exportService,
+    sync: syncService
   }, approvedFilePaths)
+
+  app.on('before-quit', () => {
+    syncService.stop().catch(() => {})
+  })
 
   // Detect local models in the background on startup (Ollama, LM Studio)
   if (process.env.LEARNTEST_DISABLE_LOCAL_DISCOVERY !== '1') {
