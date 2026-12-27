@@ -22,7 +22,7 @@ interface TestState {
   submitTest: (dto: SubmitTestDTO) => Promise<TestResult>
   deleteTest: (testId: string, workspaceId: string) => Promise<void>
   clearActiveTest: () => void
-  clearLastResult: () => void
+  dismissResult: () => void
   clearGenerationWarning: () => void
 }
 
@@ -109,6 +109,6 @@ export const useTestStore = create<TestState>((set, get) => ({
   },
 
   clearActiveTest: () => set({ activeTest: null }),
-  clearLastResult: () => set({ lastResult: null }),
+  dismissResult: () => set({ activeTest: null, lastResult: null }),
   clearGenerationWarning: () => set({ generationWarning: null })
 }))

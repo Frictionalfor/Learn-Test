@@ -37,7 +37,7 @@ export const TestView: React.FC = () => {
     deleteTest,
     generateTest,
     clearActiveTest,
-    clearLastResult,
+    dismissResult,
     clearGenerationWarning
   } = useTestStore()
 
@@ -692,7 +692,7 @@ export const TestView: React.FC = () => {
                 <Award className="w-4 h-4 text-[var(--color-warning)]" />
                 Examination Transcript &amp; Review
               </h3>
-              <button onClick={clearLastResult} className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)]">
+              <button onClick={dismissResult} className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)]">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -773,7 +773,7 @@ export const TestView: React.FC = () => {
                 RESULT ARCHIVED TO LEDGER
               </span>
               <button
-                onClick={clearLastResult}
+                onClick={dismissResult}
                 className="px-4 py-1.5 bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border-default)] rounded-lg text-xs font-mono uppercase tracking-wider text-[var(--text-primary)] transition-all tactile-btn cursor-pointer"
               >
                 Close Transcript
