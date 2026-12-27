@@ -7,10 +7,17 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.learntest.app.ai.AIClient
+import com.learntest.app.data.DeviceSyncManager
 import com.learntest.app.data.DocumentParser
 import com.learntest.app.data.KeystoreSecretStore
 import com.learntest.app.data.LearnTestDatabase
 import com.learntest.app.data.LearnTestRepository
+import com.learntest.app.data.NoteExportFormat
+import com.learntest.app.data.NoteExporter
+import com.learntest.app.data.PairedDevice
+import com.learntest.app.data.PendingSyncRequest
+import com.learntest.app.data.SyncMode
+import com.learntest.app.data.SyncPairingSession
 import com.learntest.app.domain.AIConfig
 import com.learntest.app.domain.AIGenerators
 import com.learntest.app.domain.AIProviderType
@@ -25,6 +32,7 @@ import com.learntest.app.domain.ReviewRating
 import com.learntest.app.domain.SourceChunk
 import com.learntest.app.domain.StudyNote
 import com.learntest.app.domain.StudySource
+import com.learntest.app.domain.TroubleshootingCase
 import com.learntest.app.domain.SynthesisMode
 import com.learntest.app.domain.Workspace
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +61,9 @@ data class MainUiState(
     val quizAttempts: List<QuizAttempt> = emptyList(),
     val analytics: AnalyticsSummary = AnalyticsSummary(),
     val chatMessages: List<ChatMessage> = emptyList(),
+    val troubleshootingCases: List<TroubleshootingCase> = emptyList(),
+    val activeTroubleshootingCaseId: String? = null,
+    val isTroubleshooting: Boolean = false,
     val streamingDraft: String = "",
     val streamingModelLabel: String = "",
     val isSendingChat: Boolean = false,
@@ -65,6 +76,12 @@ data class MainUiState(
     val pomodoroDurationSec: Int = 25 * 60,
     val pomodoroRemainingSec: Int = 25 * 60,
     val isPomodoroRunning: Boolean = false,
+    // Device sync state
+    val syncMode: SyncMode = SyncMode.ASK,
+    val pairedDevices: List<PairedDevice> = emptyList(),
+    val pendingSyncRequests: List<PendingSyncRequest> = emptyList(),
+    val activePairing: SyncPairingSession? = null,
+    val isSyncWorking: Boolean = false,
     val statusBanner: String? = null,
     val errorBanner: String? = null
 )
@@ -79,6 +96,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
+    private val syncManager: DeviceSyncManager by lazy {
+        DeviceSyncManager(
+            context = application.applicationContext,
+            secretStore = secretStore,
+            buildLocalPayload = { wsId ->
+                repository.buildSyncPayload(wsId, syncManager.deviceId, syncManager.deviceName)
+            },
+            applyIncomingPayload = { wsId, payload ->
+                repository.applySyncPayload(wsId, payload)
+            },
+            getActiveWorkspaceId = { _uiState.value.activeWorkspace?.id },
+            onStateChanged = {
+                viewModelScope.launch(Dispatchers.IO) {
+                    val wsId = _uiState.value.activeWorkspace?.id
+                    refreshSyncState()
+                    if (wsId != null) refreshWorkspace(wsId)
+                }
+            }
+        )
+    }
+
     private var chatJob: Job? = null
     private var pomodoroJob: Job? = null
 
@@ -87,6 +125,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val active = repository.ensureDefaultWorkspace()
             val config = loadAiConfig()
             refreshWorkspace(active.id, config)
+            refreshSyncState()
+        }
+    }
+
+    private fun refreshSyncState() {
+        _uiState.update {
+            it.copy(
+                syncMode = syncManager.getSyncMode(),
+                pairedDevices = syncManager.getPairedDevices(),
+                pendingSyncRequests = syncManager.getPendingRequests(),
+                activePairing = syncManager.activePairing
+            )
         }
     }
 
@@ -128,6 +178,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val attempts = id?.let { repository.listQuizAttempts(it) }.orEmpty()
         val analytics = id?.let { repository.computeAnalytics(it) } ?: AnalyticsSummary()
         val messages = id?.let { repository.listChatMessages(it) }.orEmpty()
+        val troubleshootingCases = id?.let { repository.listTroubleshootingCases(it) }.orEmpty()
+        val activeTroubleshootingCaseId = _uiState.value.activeTroubleshootingCaseId
+            ?.takeIf { caseId -> troubleshootingCases.any { it.id == caseId } }
 
         _uiState.update {
             it.copy(
@@ -142,8 +195,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 quizAttempts = attempts,
                 analytics = analytics,
                 chatMessages = messages,
+                troubleshootingCases = troubleshootingCases,
+                activeTroubleshootingCaseId = activeTroubleshootingCaseId,
                 aiConfig = configOverride ?: it.aiConfig
             )
+        }
+    }
+
+    private suspend fun refreshTroubleshootingCases(workspaceId: String) {
+        val cases = withContext(Dispatchers.IO) {
+            repository.listTroubleshootingCases(workspaceId)
+        }
+        _uiState.update { state ->
+            if (state.activeWorkspace?.id != workspaceId) {
+                state
+            } else {
+                state.copy(
+                    troubleshootingCases = cases,
+                    activeTroubleshootingCaseId = state.activeTroubleshootingCaseId
+                        ?.takeIf { caseId -> cases.any { it.id == caseId } }
+                )
+            }
         }
     }
 
@@ -473,6 +545,171 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun selectTroubleshootingCase(caseId: String?) {
+        _uiState.update { it.copy(activeTroubleshootingCaseId = caseId) }
+    }
+
+    fun createTroubleshootingCase(
+        title: String,
+        problem: String,
+        expectedBehavior: String,
+        observedBehavior: String
+    ) {
+        val workspaceId = _uiState.value.activeWorkspace?.id ?: return
+        val cleanedTitle = title.trim()
+        val cleanedProblem = problem.trim()
+        if (cleanedTitle.isEmpty() || cleanedProblem.isEmpty() || _uiState.value.isTroubleshooting) return
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isTroubleshooting = true, errorBanner = null, statusBanner = "Saving investigation…")
+            }
+            try {
+                val record = withContext(Dispatchers.IO) {
+                    repository.createTroubleshootingCase(
+                        workspaceId,
+                        cleanedTitle,
+                        cleanedProblem,
+                        expectedBehavior,
+                        observedBehavior
+                    )
+                }
+                if (_uiState.value.activeWorkspace?.id == workspaceId) {
+                    _uiState.update { it.copy(activeTroubleshootingCaseId = record.id) }
+                    refreshTroubleshootingCases(workspaceId)
+                }
+                analyzeTroubleshootingCaseInternal(record.id, workspaceId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (err: Exception) {
+                if (_uiState.value.activeWorkspace?.id == workspaceId) {
+                    _uiState.update {
+                        it.copy(
+                            statusBanner = null,
+                            errorBanner = err.message ?: "Could not create the troubleshooting investigation."
+                        )
+                    }
+                }
+            } finally {
+                _uiState.update { it.copy(isTroubleshooting = false) }
+            }
+        }
+    }
+
+    fun retryTroubleshootingAnalysis(caseId: String) {
+        val workspaceId = _uiState.value.activeWorkspace?.id ?: return
+        if (_uiState.value.isTroubleshooting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isTroubleshooting = true, errorBanner = null) }
+            try {
+                analyzeTroubleshootingCaseInternal(caseId, workspaceId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (err: Exception) {
+                if (_uiState.value.activeWorkspace?.id == workspaceId) {
+                    _uiState.update {
+                        it.copy(
+                            statusBanner = null,
+                            errorBanner = err.message ?: "Could not analyze the troubleshooting case."
+                        )
+                    }
+                }
+            } finally {
+                _uiState.update { it.copy(isTroubleshooting = false) }
+            }
+        }
+    }
+
+    private suspend fun analyzeTroubleshootingCaseInternal(caseId: String, workspaceId: String) {
+        val config = _uiState.value.aiConfig
+        val result = withContext(Dispatchers.IO) {
+            val record = repository.getTroubleshootingCase(caseId)
+                ?: error("Troubleshooting investigation was not found.")
+            if (record.workspaceId != workspaceId) {
+                error("Troubleshooting investigation belongs to another workspace.")
+            }
+            val query = listOf(
+                record.title,
+                record.problem,
+                record.expectedBehavior,
+                record.observedBehavior
+            ).filter { it.isNotBlank() }.joinToString("\n")
+            val chunks = repository.searchChunks(workspaceId, query, limit = 6)
+            val citations = chunks.map {
+                ChatCitation(it.sourceTitle, it.chunkIndex, it.content.take(200))
+            }
+            val prompt = AIGenerators.buildTroubleshootingPrompt(
+                record.title,
+                record.problem,
+                record.expectedBehavior,
+                record.observedBehavior,
+                chunks
+            )
+            AIClient.askRawPrompt(prompt, config) { secretStore.readApiKey(apiKeyAlias(it)) }
+                .map { reply ->
+                    if (reply.text.isBlank()) error("The selected model returned an empty analysis.")
+                    repository.updateTroubleshootingAnalysis(caseId, reply.text, reply.modelLabel, citations)
+                    reply
+                }
+        }
+        if (_uiState.value.activeWorkspace?.id == workspaceId) {
+            result.onSuccess { reply ->
+                _uiState.update {
+                    it.copy(statusBanner = "Troubleshooting analysis ready (${reply.modelLabel})", errorBanner = null)
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        statusBanner = "Investigation saved; diagnosis can be retried.",
+                        errorBanner = err.message ?: "Troubleshooting analysis failed."
+                    )
+                }
+            }
+            refreshTroubleshootingCases(workspaceId)
+        }
+    }
+
+    fun updateTroubleshootingProgress(caseId: String, status: String, outcome: String) {
+        val workspaceId = _uiState.value.activeWorkspace?.id ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repository.updateTroubleshootingProgress(caseId, status, outcome)
+                if (_uiState.value.activeWorkspace?.id == workspaceId) {
+                    refreshTroubleshootingCases(workspaceId)
+                    _uiState.update { it.copy(statusBanner = "Investigation updated", errorBanner = null) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (err: Exception) {
+                if (_uiState.value.activeWorkspace?.id == workspaceId) {
+                    _uiState.update { it.copy(errorBanner = err.message ?: "Could not update investigation.") }
+                }
+            }
+        }
+    }
+
+    fun deleteTroubleshootingCase(caseId: String) {
+        val workspaceId = _uiState.value.activeWorkspace?.id ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repository.deleteTroubleshootingCase(caseId)
+                if (_uiState.value.activeTroubleshootingCaseId == caseId) {
+                    _uiState.update { it.copy(activeTroubleshootingCaseId = null) }
+                }
+                if (_uiState.value.activeWorkspace?.id == workspaceId) {
+                    refreshTroubleshootingCases(workspaceId)
+                    _uiState.update { it.copy(statusBanner = "Investigation deleted") }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (err: Exception) {
+                if (_uiState.value.activeWorkspace?.id == workspaceId) {
+                    _uiState.update { it.copy(errorBanner = err.message ?: "Could not delete investigation.") }
+                }
+            }
+        }
+    }
+
     fun switchProviderQuick(type: AIProviderType, model: String = type.defaultModel) {
         saveAiConfig(
             providerType = type,
@@ -595,6 +832,132 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { it.copy(errorBanner = err.message ?: "Export failed") }
             }
         }
+    }
+
+    fun exportNotesToUri(uri: Uri, format: NoteExportFormat, singleNote: StudyNote?) {
+        val ws = _uiState.value.activeWorkspace ?: return
+        val targets = if (singleNote != null) listOf(singleNote) else _uiState.value.notes
+        if (targets.isEmpty()) {
+            _uiState.update { it.copy(errorBanner = "No notes to export.") }
+            return
+        }
+        val title = singleNote?.title?.ifBlank { "Untitled Note" } ?: "${ws.name} Study Notes"
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val bytes = NoteExporter.export(title, targets, format)
+                getApplication<Application>().contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(bytes)
+                } ?: error("Could not open destination file for export.")
+            }.onSuccess {
+                _uiState.update { it.copy(statusBanner = "Exported ${format.label}: $title", errorBanner = null) }
+            }.onFailure { err ->
+                _uiState.update { it.copy(errorBanner = err.message ?: "Note export failed") }
+            }
+        }
+    }
+
+    fun setSyncMode(mode: SyncMode) {
+        viewModelScope.launch(Dispatchers.IO) {
+            syncManager.setSyncMode(mode)
+            refreshSyncState()
+            _uiState.update { it.copy(statusBanner = "Sync mode: ${mode.label}", errorBanner = null) }
+        }
+    }
+
+    fun startSyncPairing() {
+        viewModelScope.launch(Dispatchers.IO) {
+            _uiState.update { it.copy(isSyncWorking = true, errorBanner = null) }
+            runCatching {
+                syncManager.startPairing()
+            }.onSuccess {
+                refreshSyncState()
+                _uiState.update { it.copy(isSyncWorking = false, statusBanner = "Pairing QR & OTP ready.") }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isSyncWorking = false, errorBanner = err.message ?: "Failed to start pairing") }
+            }
+        }
+    }
+
+    fun pairWithPeer(pairingUri: String, otp: String) {
+        val wsId = _uiState.value.activeWorkspace?.id ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            _uiState.update { it.copy(isSyncWorking = true, errorBanner = null) }
+            runCatching {
+                syncManager.pairWithPeer(pairingUri, otp, wsId)
+            }.onSuccess { res ->
+                refreshWorkspace(wsId)
+                refreshSyncState()
+                val msg = when {
+                    res.queued -> "Paired with ${res.peerName}. Incoming changes await approval."
+                    res.summary != null -> "Synced with ${res.peerName}: +${res.summary.notesAdded} notes, +${res.summary.flashcardsAdded} cards."
+                    else -> "Paired with ${res.peerName}."
+                }
+                _uiState.update { it.copy(isSyncWorking = false, statusBanner = msg) }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isSyncWorking = false, errorBanner = err.message ?: "Pairing failed") }
+            }
+        }
+    }
+
+    fun syncNowWithPeer(peerId: String) {
+        val wsId = _uiState.value.activeWorkspace?.id ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            _uiState.update { it.copy(isSyncWorking = true, errorBanner = null) }
+            runCatching {
+                syncManager.syncNow(peerId, wsId)
+            }.onSuccess { res ->
+                refreshWorkspace(wsId)
+                refreshSyncState()
+                val msg = when {
+                    res.queued -> "Incoming sync from ${res.peerName} awaits approval."
+                    res.summary != null -> "Synced with ${res.peerName}: +${res.summary.notesAdded} notes, ~${res.summary.notesUpdated} updated."
+                    else -> "Sync complete."
+                }
+                _uiState.update { it.copy(isSyncWorking = false, statusBanner = msg) }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isSyncWorking = false, errorBanner = err.message ?: "Sync failed") }
+            }
+        }
+    }
+
+    fun approvePendingSync(requestId: String) {
+        val wsId = _uiState.value.activeWorkspace?.id ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                syncManager.approvePending(requestId, wsId)
+            }.onSuccess { summary ->
+                refreshWorkspace(wsId)
+                refreshSyncState()
+                _uiState.update {
+                    it.copy(
+                        statusBanner = "Applied sync from ${summary.peerName}: +${summary.notesAdded} notes, ~${summary.notesUpdated} updated.",
+                        errorBanner = null
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(errorBanner = err.message ?: "Approval failed") }
+            }
+        }
+    }
+
+    fun rejectPendingSync(requestId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            syncManager.rejectPending(requestId)
+            refreshSyncState()
+            _uiState.update { it.copy(statusBanner = "Declined incoming sync request.") }
+        }
+    }
+
+    fun removePairedPeer(peerId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            syncManager.removePeer(peerId)
+            refreshSyncState()
+        }
+    }
+
+    override fun onCleared() {
+        syncManager.stopServer()
+        super.onCleared()
     }
 
     fun dismissBanners() {

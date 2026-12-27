@@ -78,6 +78,7 @@ import com.learntest.app.ui.screens.NotesScreen
 import com.learntest.app.ui.screens.SourcesScreen
 import com.learntest.app.ui.screens.SynthesisScreen
 import com.learntest.app.ui.screens.TestsScreen
+import com.learntest.app.ui.screens.TroubleshootingScreen
 import com.learntest.app.ui.theme.BrandColors
 
 private enum class AppTab(val label: String, val icon: ImageVector) {
@@ -94,6 +95,7 @@ fun LearnTestApp(vm: MainViewModel = viewModel()) {
     val state by vm.uiState.collectAsState()
     var activeTab by remember { mutableStateOf(AppTab.SOURCES) }
     var studySubTab by remember { mutableIntStateOf(0) }
+    var chatSubTab by remember { mutableIntStateOf(0) }
     var showWorkspacesSheet by remember { mutableStateOf(false) }
     var showApiKeysSheet by remember { mutableStateOf(false) }
 
@@ -209,7 +211,8 @@ fun LearnTestApp(vm: MainViewModel = viewModel()) {
                     AppTab.NOTES -> NotesScreen(
                         notes = state.notes,
                         onSaveNote = vm::saveNote,
-                        onDeleteNote = vm::deleteNote
+                        onDeleteNote = vm::deleteNote,
+                        onExportNotes = vm::exportNotesToUri
                     )
                     AppTab.STUDY -> Column(Modifier.fillMaxSize()) {
                         TextTabStrip(
@@ -249,18 +252,41 @@ fun LearnTestApp(vm: MainViewModel = viewModel()) {
                             }
                         }
                     }
-                    AppTab.CHAT -> ChatScreen(
-                        messages = state.chatMessages,
-                        streamingDraft = state.streamingDraft,
-                        streamingModelLabel = state.streamingModelLabel,
-                        aiConfig = state.aiConfig,
-                        isSending = state.isSendingChat,
-                        onSend = vm::sendChatMessage,
-                        onStop = vm::stopStreamingChat,
-                        onClear = vm::clearChat,
-                        onSwitchProvider = vm::switchProviderQuick,
-                        onOpenSettings = { showApiKeysSheet = true }
-                    )
+                    AppTab.CHAT -> Column(Modifier.fillMaxSize()) {
+                        TextTabStrip(
+                            options = listOf("Chat", "Troubleshoot"),
+                            selectedIndex = chatSubTab,
+                            onSelect = { chatSubTab = it }
+                        )
+                        Box(Modifier.weight(1f)) {
+                            if (chatSubTab == 0) {
+                                ChatScreen(
+                                    messages = state.chatMessages,
+                                    streamingDraft = state.streamingDraft,
+                                    streamingModelLabel = state.streamingModelLabel,
+                                    aiConfig = state.aiConfig,
+                                    isSending = state.isSendingChat,
+                                    onSend = vm::sendChatMessage,
+                                    onStop = vm::stopStreamingChat,
+                                    onClear = vm::clearChat,
+                                    onSwitchProvider = vm::switchProviderQuick,
+                                    onOpenSettings = { showApiKeysSheet = true }
+                                )
+                            } else {
+                                TroubleshootingScreen(
+                                    cases = state.troubleshootingCases,
+                                    activeCaseId = state.activeTroubleshootingCaseId,
+                                    isAnalyzing = state.isTroubleshooting,
+                                    aiConfig = state.aiConfig,
+                                    onSelect = vm::selectTroubleshootingCase,
+                                    onCreate = vm::createTroubleshootingCase,
+                                    onRetry = vm::retryTroubleshootingAnalysis,
+                                    onUpdateProgress = vm::updateTroubleshootingProgress,
+                                    onDelete = vm::deleteTroubleshootingCase
+                                )
+                            }
+                        }
+                    }
                     AppTab.TOOLS -> MoreScreen(
                         workspaceName = state.activeWorkspace?.name ?: "Workspace",
                         analytics = state.analytics,
@@ -277,7 +303,19 @@ fun LearnTestApp(vm: MainViewModel = viewModel()) {
                         onTogglePomodoro = vm::togglePomodoro,
                         onResetPomodoro = vm::resetPomodoro,
                         onOpenApiKeys = { showApiKeysSheet = true },
-                        onExportUri = vm::exportWorkspaceToUri
+                        onExportUri = vm::exportWorkspaceToUri,
+                        syncMode = state.syncMode,
+                        pairedDevices = state.pairedDevices,
+                        pendingSyncRequests = state.pendingSyncRequests,
+                        activePairing = state.activePairing,
+                        isSyncWorking = state.isSyncWorking,
+                        onSetSyncMode = vm::setSyncMode,
+                        onStartPairing = vm::startSyncPairing,
+                        onPairWithPeer = vm::pairWithPeer,
+                        onSyncNow = vm::syncNowWithPeer,
+                        onApprovePending = vm::approvePendingSync,
+                        onRejectPending = vm::rejectPendingSync,
+                        onRemovePeer = vm::removePairedPeer
                     )
                 }
             }
