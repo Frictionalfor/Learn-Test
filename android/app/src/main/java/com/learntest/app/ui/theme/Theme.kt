@@ -16,27 +16,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Calm Paper & Emerald palette grounded in Learn&Test's approved Flashcard Stack logo.
- * Light mode matches reading/studying on paper; dark mode uses low-glare slate ink.
+ * Obsidian-inspired matte graphite & violet palette for focused knowledge work.
  */
 object BrandColors {
-    val Emerald = Color(0xFF0A7D5C)
-    val EmeraldDeep = Color(0xFF065640)
-    val EmeraldBright = Color(0xFF4ADEA8)
-    val EmeraldTint = Color(0xFFE6F3EE)
-    val Ink = Color(0xFF1A2126)
-    val InkMuted = Color(0xFF566169)
-    val Paper = Color(0xFFF6F4EF)
+    val Emerald = Color(0xFF7C3AED)       // Primary Obsidian violet accent
+    val EmeraldDeep = Color(0xFF5B21B6)
+    val EmeraldBright = Color(0xFFA78BFA) // Dark-mode luminous violet
+    val EmeraldTint = Color(0xFFEDE9FE)
+    val Ink = Color(0xFF222222)
+    val InkMuted = Color(0xFF5C5C66)
+    val Paper = Color(0xFFFAFAFA)
     val PaperPure = Color(0xFFFFFFFF)
-    val PaperMuted = Color(0xFFECE9E1)
-    val Hairline = Color(0xFFDFDBD0)
-    val HairlineStrong = Color(0xFFC9C4B8)
-    val Ruby = Color(0xFFAA2A36)
-    val RubyTint = Color(0xFFF9E9EB)
-    val Amber = Color(0xFF9A580A)
-    val AmberTint = Color(0xFFFAF0E0)
-    val Indigo = Color(0xFF3343A3)
-    val IndigoTint = Color(0xFFECEFFA)
+    val PaperMuted = Color(0xFFF2F2F5)
+    val Hairline = Color(0xFFE4E4E8)
+    val HairlineStrong = Color(0xFFCFCFD6)
+    val Ruby = Color(0xFFDC2626)
+    val RubyTint = Color(0xFFFEE2E2)
+    val Amber = Color(0xFFB45309)
+    val AmberTint = Color(0xFFFEF3C7)
+    val Indigo = Color(0xFF4F46E5)
+    val IndigoTint = Color(0xFFEEF2FF)
 }
 
 private val LightColors = lightColorScheme(
@@ -48,7 +47,7 @@ private val LightColors = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = BrandColors.EmeraldTint,
     onSecondaryContainer = BrandColors.EmeraldDeep,
-    tertiary = BrandColors.EmeraldDeep,
+    tertiary = Color(0xFF059669),
     onTertiary = Color.White,
     background = BrandColors.Paper,
     onBackground = BrandColors.Ink,
@@ -57,9 +56,9 @@ private val LightColors = lightColorScheme(
     surfaceVariant = BrandColors.PaperMuted,
     onSurfaceVariant = BrandColors.InkMuted,
     surfaceContainerLowest = BrandColors.PaperPure,
-    surfaceContainerLow = Color(0xFFFAF9F5),
+    surfaceContainerLow = Color(0xFFF7F7F9),
     surfaceContainer = BrandColors.Paper,
-    surfaceContainerHigh = Color(0xFFF1EEE7),
+    surfaceContainerHigh = Color(0xFFF0F0F4),
     surfaceContainerHighest = BrandColors.PaperMuted,
     surfaceTint = Color.Transparent,
     outline = BrandColors.HairlineStrong,
@@ -67,38 +66,38 @@ private val LightColors = lightColorScheme(
     error = BrandColors.Ruby,
     onError = Color.White,
     errorContainer = BrandColors.RubyTint,
-    onErrorContainer = Color(0xFF701820)
+    onErrorContainer = Color(0xFF7F1D1D)
 )
 
 private val DarkColors = darkColorScheme(
     primary = BrandColors.EmeraldBright,
-    onPrimary = Color(0xFF042D20),
-    primaryContainer = Color(0xFF0E4736),
-    onPrimaryContainer = Color(0xFFB4F4DC),
-    secondary = Color(0xFFD5DCE1),
-    onSecondary = Color(0xFF141A1E),
-    secondaryContainer = Color(0xFF153B30),
-    onSecondaryContainer = Color(0xFFB4F4DC),
-    tertiary = BrandColors.EmeraldBright,
-    onTertiary = Color(0xFF042D20),
-    background = Color(0xFF12161A),
-    onBackground = Color(0xFFF0EDE6),
-    surface = Color(0xFF181E23),
-    onSurface = Color(0xFFF0EDE6),
-    surfaceVariant = Color(0xFF222A31),
-    onSurfaceVariant = Color(0xFF9EA9B2),
-    surfaceContainerLowest = Color(0xFF0E1215),
-    surfaceContainerLow = Color(0xFF14191D),
-    surfaceContainer = Color(0xFF181E23),
-    surfaceContainerHigh = Color(0xFF1F272D),
-    surfaceContainerHighest = Color(0xFF29323A),
+    onPrimary = Color(0xFF1E1038),
+    primaryContainer = Color(0xFF332258),
+    onPrimaryContainer = Color(0xFFEDE9FE),
+    secondary = Color(0xFFDADADA),
+    onSecondary = Color(0xFF1E1E1E),
+    secondaryContainer = Color(0xFF2D2542),
+    onSecondaryContainer = Color(0xFFEDE9FE),
+    tertiary = Color(0xFF34D399),
+    onTertiary = Color(0xFF052E16),
+    background = Color(0xFF1E1E1E),
+    onBackground = Color(0xFFDADADA),
+    surface = Color(0xFF262626),
+    onSurface = Color(0xFFDADADA),
+    surfaceVariant = Color(0xFF2F2F33),
+    onSurfaceVariant = Color(0xFFA1A1A8),
+    surfaceContainerLowest = Color(0xFF191919),
+    surfaceContainerLow = Color(0xFF202020),
+    surfaceContainer = Color(0xFF262626),
+    surfaceContainerHigh = Color(0xFF2D2D2D),
+    surfaceContainerHighest = Color(0xFF343434),
     surfaceTint = Color.Transparent,
-    outline = Color(0xFF39444E),
-    outlineVariant = Color(0xFF283139),
-    error = Color(0xFFF29AA3),
-    onError = Color(0xFF5D0F18),
-    errorContainer = Color(0xFF47151C),
-    onErrorContainer = Color(0xFFFFD8DC)
+    outline = Color(0xFF424247),
+    outlineVariant = Color(0xFF333338),
+    error = Color(0xFFF87171),
+    onError = Color(0xFF450A0A),
+    errorContainer = Color(0xFF451414),
+    onErrorContainer = Color(0xFFFEE2E2)
 )
 
 // Editorial serif for headings/reading titles paired with crisp sans-serif UI text
