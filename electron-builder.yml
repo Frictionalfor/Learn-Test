@@ -23,6 +23,9 @@ asar: true
 asarUnpack:
   - '**/*.node'
 
+dmg:
+  artifactName: LearnAndTest-${version}-${arch}.dmg
+
 mac:
   category: public.app-category.education
   target:
@@ -40,10 +43,17 @@ win:
         - x64
 
 nsis:
+  artifactName: LearnAndTest-Setup-${version}-x64.exe
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   createStartMenuShortcut: true
+
+appImage:
+  artifactName: LearnAndTest-${version}-x64.AppImage
+
+deb:
+  artifactName: LearnAndTest-${version}-amd64.deb
 
 linux:
   category: Education
