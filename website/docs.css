@@ -515,3 +515,13 @@ html.dark .docs-top-nav a[aria-current="page"] {
     padding-top: 40px;
   }
 }
+
+.docs-table-wrap td a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.docs-table-wrap td a:hover {
+  text-decoration: underline;
+}
