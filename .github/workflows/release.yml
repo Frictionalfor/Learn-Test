@@ -91,9 +91,6 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -102,6 +99,7 @@ jobs:
         run: |
           VER="${GITHUB_REF_NAME#v}"
           if [ -z "$VER" ] || [ "$VER" = "main" ]; then VER="26.0.1"; fi
+          chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           mkdir -p ../release
           cp app/build/outputs/apk/debug/app-debug.apk "../release/LearnAndTest-${VER}-android.apk"
