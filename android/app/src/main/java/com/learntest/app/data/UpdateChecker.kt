@@ -50,8 +50,21 @@ object UpdateChecker {
             val tag = obj.optString("tag_name").trim().removePrefix("v").removePrefix("V")
             if (tag.isEmpty()) return null
             val available = isNewerVersion(currentVersion, tag)
+            val assets = obj.optJSONArray("assets")
+            var apkUrl: String? = null
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(i) ?: continue
+                    val name = asset.optString("name").lowercase()
+                    val dlUrl = asset.optString("browser_download_url")
+                    if (name.endsWith(".apk") && isAllowedReleaseUrl(dlUrl)) {
+                        apkUrl = dlUrl
+                        break
+                    }
+                }
+            }
             val rawUrl = obj.optString("html_url")
-            val safeUrl = if (isAllowedReleaseUrl(rawUrl)) rawUrl else "${ALLOWED_RELEASE_PREFIX}releases"
+            val safeUrl = apkUrl ?: if (isAllowedReleaseUrl(rawUrl)) rawUrl else "${ALLOWED_RELEASE_PREFIX}releases"
             val notes = obj.optString("body").trim().take(480)
             AppUpdateInfo(
                 currentVersion = currentVersion,
