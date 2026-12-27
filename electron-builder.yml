@@ -45,6 +45,9 @@ nsis:
   createDesktopShortcut: always
   createStartMenuShortcut: true
 
+appImage:
+  artifactName: LearnAndTest-${version}-x64.AppImage
+
 linux:
   category: Education
   syncDesktopName: true
