@@ -1,7 +1,7 @@
 {
   "name": "learntest",
   "desktopName": "Learn and Test",
-  "version": "1.0.0",
+  "version": "26.0.1",
   "description": "AI-powered learning and assessment workspace",
   "author": "Learn&Test Authors <authors@learntest.app>",
   "main": "./out/main/index.js",
