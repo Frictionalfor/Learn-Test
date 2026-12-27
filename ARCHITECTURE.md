@@ -144,7 +144,7 @@ Data & AI (LearnTestDatabase, LearnTestRepository, DocumentParser, KeystoreSecre
   - `app-ci.yml` — Desktop typecheck, Vitest, build, and headless Playwright Electron E2E
   - `android-ci.yml` — Android JDK 21 JUnit unit tests and debug APK build
   - `website-ci.yml` — Static assets, signatures, JS syntax, link checks, secret scan, and HTTP smoke test
-  - `release.yml` — Native 3-OS build matrix (`ubuntu-latest` AppImage/deb, `windows-latest` NSIS exe, `macos-latest` dmg)
+  - `release.yml` — Native 3-OS build matrix (`ubuntu-latest` AppImage/deb, `windows-2022` NSIS exe, `macos-latest` dmg x64/arm64) + Android APK + `SHA256SUMS.txt`
 
 ### Domain
 Entities, interfaces, business rules, validation.
