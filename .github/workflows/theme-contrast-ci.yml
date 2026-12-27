@@ -1,0 +1,66 @@
+name: Theme Parity & Contrast CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/renderer/src/styles/globals.css'
+      - 'android/app/src/main/java/com/learntest/app/ui/theme/Theme.kt'
+      - '.github/workflows/theme-contrast-ci.yml'
+  pull_request:
+    paths:
+      - 'src/renderer/src/styles/globals.css'
+      - 'android/app/src/main/java/com/learntest/app/ui/theme/Theme.kt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-palette:
+    name: Verify Paper & Emerald Parity + WCAG AA Contrast
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Desktop & Android token parity and AA contrast
+        run: |
+          python3 - << 'PY'
+          import re, sys
+
+          def lum(hex_color):
+              h = hex_color.lstrip("#")
+              rgb = [int(h[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
+              lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+              return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+          def ratio(c1, c2):
+              l1, l2 = sorted([lum(c1), lum(c2)], reverse=True)
+              return (l1 + 0.05) / (l2 + 0.05)
+
+          css = open("src/renderer/src/styles/globals.css", encoding="utf-8").read().lower()
+          kt = open("android/app/src/main/java/com/learntest/app/ui/theme/Theme.kt", encoding="utf-8").read().lower()
+
+          shared = ["0a7d5c", "4adea8", "12161a", "181e23", "566169", "9ea9b2"]
+          for token in shared:
+              if token not in css:
+                  print(f"Missing #{token} in Desktop globals.css", file=sys.stderr)
+                  sys.exit(1)
+              if token not in kt:
+                  print(f"Missing #{token} in Android Theme.kt", file=sys.stderr)
+                  sys.exit(1)
+
+          checks = [
+              ("Light muted on canvas", "#566169", "#f6f4ef", 4.5),
+              ("Light muted on surface", "#566169", "#ffffff", 4.5),
+              ("Dark muted on canvas", "#9ea9b2", "#12161a", 4.5),
+              ("Dark muted on surface", "#9ea9b2", "#181e23", 4.5),
+              ("White text on emerald button", "#ffffff", "#0a7d5c", 4.5),
+          ]
+          for label, fg, bg, minimum in checks:
+              r = ratio(fg, bg)
+              print(f"{label}: {r:.2f}:1 (min {minimum}:1)")
+              if r < minimum:
+                  print(f"Contrast failure: {label} ({r:.2f}:1 < {minimum}:1)", file=sys.stderr)
+                  sys.exit(1)
+          print("Palette parity and WCAG AA contrast passed.")
+          PY

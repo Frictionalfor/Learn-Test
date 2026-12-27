@@ -1,0 +1,43 @@
+name: Security & Policy Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-checks:
+    name: Secrets, Electron & Android Security Rules
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify no committed secrets or keystores
+        run: |
+          if git ls-files | grep -E '\.(env|jks|keystore|p12|pfx)$'; then
+            echo "::error::Forbidden secret/keystore file tracked in git."
+            exit 1
+          fi
+          if grep -rnE '(AIzaSy[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z_-]{24,}|ghp_[0-9A-Za-z]{20,}|AKIA[0-9A-Z]{16}|BEGIN (RSA |EC |)PRIVATE KEY)' src/ android/app/src/main/ website/ .github/ 2>/dev/null; then
+            echo "::error::Potential secret pattern detected in source files."
+            exit 1
+          fi
+          echo "Secret and keystore scan clean."
+
+      - name: Verify Electron & Android security boundaries
+        run: |
+          grep -q 'contextIsolation: true' src/main/index.ts
+          grep -q 'nodeIntegration: false' src/main/index.ts
+          grep -q 'sandbox: true' src/main/index.ts
+          if grep -rn 'dangerouslySetInnerHTML' src/renderer/src/ 2>/dev/null; then
+            echo "::error::dangerouslySetInnerHTML is forbidden in renderer."
+            exit 1
+          fi
+          grep -q 'cleartextTrafficPermitted="false"' android/app/src/main/res/xml/network_security_config.xml
+          echo "Electron & Android security invariants verified."

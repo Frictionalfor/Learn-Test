@@ -1,0 +1,68 @@
+name: Docs & Links Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.md'
+      - 'website/**'
+      - '.github/workflows/docs-links.yml'
+  pull_request:
+    paths:
+      - '*.md'
+      - 'website/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs-check:
+    name: Validate Markdown & Internal Doc Links
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required documentation files & links
+        run: |
+          python3 - << 'PY'
+          import os, re, sys
+
+          required = [
+              "README.md",
+              "ARCHITECTURE.md",
+              "SECURITY.md",
+              "UI-DESIGN.md",
+              "AGENTS.md",
+              "CONTRIBUTING.md",
+              "PROVIDERS.md",
+              "website/docs.html",
+              "website/index.html",
+          ]
+          missing = [f for f in required if not os.path.isfile(f)]
+          if missing:
+              print(f"Missing required docs: {missing}", file=sys.stderr)
+              sys.exit(1)
+
+          # Verify local markdown links inside README.md
+          readme = open("README.md", encoding="utf-8").read()
+          for match in re.finditer(r'\]\(([^)#\s]+)\)', readme):
+              target = match.group(1)
+              if target.startswith(("http://", "https://", "mailto:", "file://")):
+                  continue
+              if not os.path.exists(target):
+                  print(f"Broken README link: {target}", file=sys.stderr)
+                  sys.exit(1)
+
+          # Verify README image src attributes exist
+          for match in re.finditer(r'<img[^>]+src="([^"]+)"', readme):
+              src = match.group(1)
+              if src.startswith(("http://", "https://")):
+                  continue
+              if not os.path.exists(src):
+                  print(f"Missing README image: {src}", file=sys.stderr)
+                  sys.exit(1)
+
+          print("All required docs, images, and local README links are valid.")
+          PY

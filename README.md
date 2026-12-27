@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="build/icon.png" alt="Learn&Test logo" width="88" height="88" />
+  <picture>
+    <source srcset="website/assets/logo.svg" type="image/svg+xml" />
+    <img src="build/icon.png" alt="Learn&Test logo" width="96" height="96" />
+  </picture>
 </p>
 
 <h1 align="center">Learn&amp;Test</h1>
@@ -12,6 +15,11 @@
   <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/app-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/app-ci.yml/badge.svg" alt="Application CI" /></a>
   <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/android-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/android-ci.yml/badge.svg" alt="Android CI" /></a>
   <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/website-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/website-ci.yml/badge.svg" alt="Website CI" /></a>
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/security-scan.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/security-scan.yml/badge.svg" alt="Security Scan" /></a>
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/sync-and-export-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/sync-and-export-ci.yml/badge.svg" alt="Sync & Export CI" /></a>
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/theme-contrast-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/theme-contrast-ci.yml/badge.svg" alt="Theme Parity CI" /></a>
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/docs-links.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/docs-links.yml/badge.svg" alt="Docs & Links CI" /></a>
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/dependency-audit.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/dependency-audit.yml/badge.svg" alt="Dependency Hygiene" /></a>
 </p>
 
 ---

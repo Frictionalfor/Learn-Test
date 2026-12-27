@@ -1,0 +1,51 @@
+name: Sync & Export CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/main/services/SyncService.ts'
+      - 'src/main/utils/noteExporters.ts'
+      - 'src/shared/types/sync.ts'
+      - 'src/shared/schemas/sync.schema.ts'
+      - 'tests/sync_and_export.test.ts'
+      - 'android/app/src/main/java/com/learntest/app/data/DeviceSyncManager.kt'
+      - 'android/app/src/main/java/com/learntest/app/data/NoteExporter.kt'
+      - 'android/app/src/test/java/com/learntest/app/SyncAndExportTest.kt'
+      - '.github/workflows/sync-and-export-ci.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop-sync-export:
+    name: Desktop PDF/DOCX/TXT & OTP Sync Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run tests/sync_and_export.test.ts
+
+  android-sync-export:
+    name: Android Export & SyncProtocol Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run SyncAndExportTest
+        working-directory: android
+        run: ./gradlew testDebugUnitTest --tests "com.learntest.app.SyncAndExportTest" --no-daemon

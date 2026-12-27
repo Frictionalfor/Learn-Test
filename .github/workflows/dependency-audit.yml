@@ -1,0 +1,53 @@
+name: Dependency & Lockfile Hygiene
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/dependency-audit.yml'
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: Lockfile Consistency & Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enforce single package manager (pnpm)
+        run: |
+          for bad in package-lock.json yarn.lock bun.lock bun.lockb; do
+            if [ -f "$bad" ]; then
+              echo "::error::Unexpected lockfile found: $bad (use pnpm-lock.yaml only)."
+              exit 1
+            fi
+          done
+          test -f pnpm-lock.yaml
+          echo "Only pnpm-lock.yaml is present."
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Verify frozen lockfile matches package.json
+        run: pnpm install --frozen-lockfile --lockfile-only
+
+      - name: Run pnpm security audit (report)
+        continue-on-error: true
+        run: pnpm audit --audit-level=high
