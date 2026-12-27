@@ -209,12 +209,28 @@ export const DeviceSyncPanel: React.FC = () => {
         <button
           onClick={refresh}
           disabled={working}
-          className="p-1.5 rounded-md border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] cursor-pointer shrink-0"
+          className="p-1.5 rounded-md border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] cursor-pointer shrink-0 disabled:opacity-60"
           title="Refresh sync status"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
+          <RefreshCw className={`w-3.5 h-3.5 ${working ? 'animate-spin text-[var(--accent)]' : ''}`} />
         </button>
       </div>
+
+      {working && (
+        <div
+          className="rounded-lg border border-[var(--accent)]/30 bg-[var(--accent-subtle)] px-3 py-2.5 space-y-2"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--color-local)] shrink-0" />
+            <span>Syncing encrypted notes &amp; progress…</span>
+          </div>
+          <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--surface-hover)]">
+            <div className="h-full w-2/3 rounded-full bg-[var(--accent)] animate-pulse" />
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="flex items-center gap-2 p-2.5 rounded-lg border border-red-500/30 bg-red-500/10 text-xs text-red-400">
@@ -443,10 +459,10 @@ export const DeviceSyncPanel: React.FC = () => {
                   <button
                     onClick={() => handleSyncNow(peer.id)}
                     disabled={working}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-default)] text-xs font-mono text-[var(--text-primary)] hover:bg-[var(--surface-hover)] cursor-pointer"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-default)] text-xs font-mono text-[var(--text-primary)] hover:bg-[var(--surface-hover)] cursor-pointer disabled:opacity-60"
                   >
-                    <RefreshCw className="w-3 h-3" />
-                    Sync
+                    <RefreshCw className={`w-3 h-3 ${working ? 'animate-spin text-[var(--color-local)]' : ''}`} />
+                    {working ? 'Syncing' : 'Sync'}
                   </button>
                   <button
                     onClick={() => handleRemovePeer(peer.id)}
