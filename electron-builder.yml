@@ -48,6 +48,9 @@ nsis:
 appImage:
   artifactName: LearnAndTest-${version}-x64.AppImage
 
+deb:
+  artifactName: LearnAndTest-${version}-amd64.deb
+
 linux:
   category: Education
   syncDesktopName: true
