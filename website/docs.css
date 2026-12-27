@@ -437,6 +437,15 @@ html.dark .docs-top-nav a[aria-current="page"] {
   color: var(--text-3);
 }
 
+.docs-footer a {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.docs-footer a:hover {
+  color: var(--primary);
+}
+
 .docs-backdrop {
   display: none;
 }

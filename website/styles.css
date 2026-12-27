@@ -492,6 +492,20 @@ html.dark .aurora-blob {
   animation: riseIn 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.hero-krow-link {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+
+.hero-krow-link:hover {
+  color: var(--primary);
+  text-decoration-color: var(--primary);
+}
+
 .spark-dot {
   color: var(--primary);
   display: inline-flex;
@@ -2398,10 +2412,29 @@ button.plat-pill:hover {
   max-width: 38ch;
 }
 
+.footer-brand .footer-byline {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.footer-brand .footer-byline a {
+  color: var(--text-2);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+}
+
+.footer-brand .footer-byline a:hover {
+  color: var(--primary);
+  text-decoration-color: var(--primary);
+}
+
 .footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 56px;
+  gap: 44px 52px;
 }
 
 .footer-links h4 {
@@ -2448,6 +2481,15 @@ button.plat-pill:hover {
   gap: 12px;
   font-size: 13px;
   color: var(--text-3);
+}
+
+.footer-bottom a {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.footer-bottom a:hover {
+  color: var(--text);
 }
 
 /* Scroll reveal */
