@@ -15,6 +15,7 @@ import com.learntest.app.domain.StudyEngine
 import com.learntest.app.domain.StudyNote
 import com.learntest.app.domain.StudySession
 import com.learntest.app.domain.StudySource
+import com.learntest.app.domain.TroubleshootingCase
 import com.learntest.app.domain.Workspace
 import org.json.JSONArray
 import org.json.JSONObject
@@ -529,6 +530,161 @@ class LearnTestRepository(private val database: LearnTestDatabase) {
         database.writableDatabase.delete("chat_messages", "workspace_id = ?", arrayOf(workspaceId))
     }
 
+    fun listTroubleshootingCases(workspaceId: String): List<TroubleshootingCase> {
+        val out = mutableListOf<TroubleshootingCase>()
+        database.readableDatabase.rawQuery(
+            """
+            SELECT id, workspace_id, title, problem, expected_behavior, observed_behavior,
+                   analysis, model_label, citations_json, status, outcome, created_at, updated_at
+            FROM troubleshooting_cases
+            WHERE workspace_id = ?
+            ORDER BY updated_at DESC
+            """.trimIndent(),
+            arrayOf(workspaceId)
+        ).use { c ->
+            while (c.moveToNext()) {
+                out.add(troubleshootingCaseFromCursor(c))
+            }
+        }
+        return out
+    }
+
+    fun getTroubleshootingCase(caseId: String): TroubleshootingCase? {
+        database.readableDatabase.rawQuery(
+            """
+            SELECT id, workspace_id, title, problem, expected_behavior, observed_behavior,
+                   analysis, model_label, citations_json, status, outcome, created_at, updated_at
+            FROM troubleshooting_cases WHERE id = ?
+            """.trimIndent(),
+            arrayOf(caseId)
+        ).use { c ->
+            return if (c.moveToFirst()) troubleshootingCaseFromCursor(c) else null
+        }
+    }
+
+    fun createTroubleshootingCase(
+        workspaceId: String,
+        title: String,
+        problem: String,
+        expectedBehavior: String,
+        observedBehavior: String
+    ): TroubleshootingCase {
+        require(title.trim().isNotEmpty() && title.length <= 160) { "Enter a title up to 160 characters." }
+        require(problem.trim().isNotEmpty() && problem.length <= 8000) { "Enter a problem description up to 8000 characters." }
+        require(expectedBehavior.length <= 4000 && observedBehavior.length <= 4000) {
+            "Expected and observed behavior must be 4000 characters or fewer."
+        }
+        val now = System.currentTimeMillis()
+        val record = TroubleshootingCase(
+            id = UUID.randomUUID().toString(),
+            workspaceId = workspaceId,
+            title = title.trim(),
+            problem = problem.trim(),
+            expectedBehavior = expectedBehavior.trim(),
+            observedBehavior = observedBehavior.trim(),
+            analysis = "",
+            modelLabel = "",
+            citations = emptyList(),
+            status = "open",
+            outcome = "",
+            createdAt = now,
+            updatedAt = now
+        )
+        val values = ContentValues().apply {
+            put("id", record.id)
+            put("workspace_id", record.workspaceId)
+            put("title", record.title)
+            put("problem", record.problem)
+            put("expected_behavior", record.expectedBehavior)
+            put("observed_behavior", record.observedBehavior)
+            put("analysis", record.analysis)
+            put("model_label", record.modelLabel)
+            put("citations_json", "[]")
+            put("status", record.status)
+            put("outcome", record.outcome)
+            put("created_at", record.createdAt)
+            put("updated_at", record.updatedAt)
+        }
+        database.writableDatabase.insertOrThrow("troubleshooting_cases", null, values)
+        return record
+    }
+
+    fun updateTroubleshootingAnalysis(
+        caseId: String,
+        analysis: String,
+        modelLabel: String,
+        citations: List<ChatCitation>
+    ) {
+        val citationsJson = JSONArray().apply {
+            citations.forEach { citation ->
+                put(JSONObject().apply {
+                    put("sourceTitle", citation.sourceTitle)
+                    put("chunkIndex", citation.chunkIndex)
+                    put("excerpt", citation.excerpt)
+                })
+            }
+        }
+        val values = ContentValues().apply {
+            put("analysis", analysis)
+            put("model_label", modelLabel)
+            put("citations_json", citationsJson.toString())
+            put("updated_at", System.currentTimeMillis())
+        }
+        database.writableDatabase.update(
+            "troubleshooting_cases",
+            values,
+            "id = ?",
+            arrayOf(caseId)
+        )
+    }
+
+    fun updateTroubleshootingProgress(caseId: String, status: String, outcome: String) {
+        require(status == "open" || status == "resolved") { "Invalid troubleshooting status." }
+        require(outcome.length <= 4000) { "Outcome must be 4000 characters or fewer." }
+        val values = ContentValues().apply {
+            put("status", status)
+            put("outcome", outcome)
+            put("updated_at", System.currentTimeMillis())
+        }
+        database.writableDatabase.update(
+            "troubleshooting_cases",
+            values,
+            "id = ?",
+            arrayOf(caseId)
+        )
+    }
+
+    fun deleteTroubleshootingCase(caseId: String) {
+        database.writableDatabase.delete("troubleshooting_cases", "id = ?", arrayOf(caseId))
+    }
+
+    private fun troubleshootingCaseFromCursor(c: android.database.Cursor): TroubleshootingCase {
+        val citationsArray = JSONArray(c.getString(8))
+        val citations = List(citationsArray.length()) { index ->
+            val item = citationsArray.getJSONObject(index)
+            ChatCitation(
+                sourceTitle = item.optString("sourceTitle"),
+                chunkIndex = item.optInt("chunkIndex"),
+                excerpt = item.optString("excerpt")
+            )
+        }
+        return TroubleshootingCase(
+            id = c.getString(0),
+            workspaceId = c.getString(1),
+            title = c.getString(2),
+            problem = c.getString(3),
+            expectedBehavior = c.getString(4),
+            observedBehavior = c.getString(5),
+            analysis = c.getString(6),
+            modelLabel = c.getString(7),
+            citations = citations,
+            status = c.getString(9),
+            outcome = c.getString(10),
+            createdAt = c.getLong(11),
+            updatedAt = c.getLong(12)
+        )
+    }
+
     /**
      * Exports active workspace data as portable JSON without any API keys or secrets.
      */
@@ -592,5 +748,170 @@ class LearnTestRepository(private val database: LearnTestDatabase) {
             }
         })
         return root.toString(2)
+    }
+
+    fun listStudySessions(workspaceId: String): List<StudySession> {
+        val out = mutableListOf<StudySession>()
+        database.readableDatabase.rawQuery(
+            "SELECT id, workspace_id, kind, duration_minutes, completed_at FROM study_sessions WHERE workspace_id = ? ORDER BY completed_at DESC",
+            arrayOf(workspaceId)
+        ).use { c ->
+            while (c.moveToNext()) {
+                out.add(
+                    StudySession(
+                        id = c.getString(0),
+                        workspaceId = c.getString(1),
+                        kind = c.getString(2),
+                        durationMinutes = c.getInt(3),
+                        completedAt = c.getLong(4)
+                    )
+                )
+            }
+        }
+        return out
+    }
+
+    fun buildSyncPayload(workspaceId: String, deviceId: String, deviceName: String): SyncPayload {
+        val ws = listWorkspaces().find { it.id == workspaceId }
+        return SyncPayload(
+            deviceId = deviceId,
+            deviceName = deviceName,
+            workspaceName = ws?.name ?: "Workspace",
+            notes = listNotes(workspaceId),
+            flashcards = listFlashcards(workspaceId),
+            studySessions = listStudySessions(workspaceId),
+            quizAttempts = listQuizAttempts(workspaceId)
+        )
+    }
+
+    fun applySyncPayload(workspaceId: String, payload: SyncPayload): SyncMergeSummary {
+        var notesAdded = 0
+        var notesUpdated = 0
+        var cardsAdded = 0
+        var cardsUpdated = 0
+        var sessionsAdded = 0
+        var attemptsAdded = 0
+
+        val db = database.writableDatabase
+        db.beginTransaction()
+        try {
+            // 1. Notes: Last-Write-Wins by updatedAt
+            payload.notes.forEach { n ->
+                if (n.id.isBlank()) return@forEach
+                val existingUpdated = db.rawQuery(
+                    "SELECT updated_at FROM notes WHERE id = ?",
+                    arrayOf(n.id)
+                ).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+
+                if (existingUpdated == null) {
+                    val cv = ContentValues().apply {
+                        put("id", n.id)
+                        put("workspace_id", workspaceId)
+                        put("title", n.title.ifBlank { "Untitled Note" })
+                        put("content", n.content)
+                        put("updated_at", n.updatedAt)
+                    }
+                    db.insert("notes", null, cv)
+                    notesAdded++
+                } else if (n.updatedAt > existingUpdated) {
+                    val cv = ContentValues().apply {
+                        put("title", n.title.ifBlank { "Untitled Note" })
+                        put("content", n.content)
+                        put("updated_at", n.updatedAt)
+                    }
+                    db.update("notes", cv, "id = ?", arrayOf(n.id))
+                    notesUpdated++
+                }
+            }
+
+            // 2. Flashcards: Keep higher repetition progress
+            payload.flashcards.forEach { f ->
+                if (f.id.isBlank()) return@forEach
+                val existing = db.rawQuery(
+                    "SELECT repetitions, next_review_at FROM flashcards WHERE id = ?",
+                    arrayOf(f.id)
+                ).use { c -> if (c.moveToFirst()) c.getInt(0) to c.getLong(1) else null }
+
+                if (existing == null) {
+                    val cv = ContentValues().apply {
+                        put("id", f.id)
+                        put("workspace_id", workspaceId)
+                        put("front", f.front)
+                        put("back", f.back)
+                        put("interval_days", f.intervalDays)
+                        put("repetitions", f.repetitions)
+                        put("ease_factor", f.easeFactor)
+                        put("next_review_at", f.nextReviewAt)
+                    }
+                    db.insert("flashcards", null, cv)
+                    cardsAdded++
+                } else if (f.repetitions > existing.first ||
+                    (f.repetitions == existing.first && f.nextReviewAt > existing.second)
+                ) {
+                    val cv = ContentValues().apply {
+                        put("front", f.front)
+                        put("back", f.back)
+                        put("interval_days", f.intervalDays)
+                        put("repetitions", f.repetitions)
+                        put("ease_factor", f.easeFactor)
+                        put("next_review_at", f.nextReviewAt)
+                    }
+                    db.update("flashcards", cv, "id = ?", arrayOf(f.id))
+                    cardsUpdated++
+                }
+            }
+
+            // 3. Study sessions: Idempotent union by id
+            payload.studySessions.forEach { s ->
+                if (s.id.isBlank()) return@forEach
+                val cv = ContentValues().apply {
+                    put("id", s.id)
+                    put("workspace_id", workspaceId)
+                    put("kind", s.kind.ifBlank { "study" })
+                    put("duration_minutes", s.durationMinutes.coerceAtLeast(1))
+                    put("completed_at", s.completedAt)
+                }
+                val rowId = db.insertWithOnConflict(
+                    "study_sessions",
+                    null,
+                    cv,
+                    android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
+                )
+                if (rowId != -1L) sessionsAdded++
+            }
+
+            // 4. Quiz attempts: Idempotent union by id
+            payload.quizAttempts.forEach { a ->
+                if (a.id.isBlank()) return@forEach
+                val cv = ContentValues().apply {
+                    put("id", a.id)
+                    put("workspace_id", workspaceId)
+                    put("score", a.score.coerceAtLeast(0))
+                    put("total", a.total.coerceAtLeast(1))
+                    put("completed_at", a.completedAt)
+                }
+                val rowId = db.insertWithOnConflict(
+                    "quiz_attempts",
+                    null,
+                    cv,
+                    android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
+                )
+                if (rowId != -1L) attemptsAdded++
+            }
+
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+
+        return SyncMergeSummary(
+            peerName = payload.deviceName,
+            notesAdded = notesAdded,
+            notesUpdated = notesUpdated,
+            flashcardsAdded = cardsAdded,
+            flashcardsUpdated = cardsUpdated,
+            sessionsAdded = sessionsAdded,
+            quizAttemptsAdded = attemptsAdded
+        )
     }
 }
