@@ -15,11 +15,13 @@ import {
   Eye,
   Edit3,
   Columns,
-  Clock
+  Clock,
+  Download
 } from 'lucide-react'
 import { useWorkspaceStore } from '../../../core/workspaceStore'
 import { useNoteStore } from '../store/noteStore'
 import { Prose } from '../../../common/Prose'
+import type { NoteExportFormat } from '@shared/types/sync'
 
 export const NotesView: React.FC = () => {
   const { activeWorkspace } = useWorkspaceStore()
@@ -39,6 +41,8 @@ export const NotesView: React.FC = () => {
   const [isSaved, setIsSaved] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [viewMode, setViewMode] = useState<'edit' | 'split' | 'preview'>('split')
+  const [exportMenuOpen, setExportMenuOpen] = useState(false)
+  const [exportStatus, setExportStatus] = useState<string | null>(null)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -92,6 +96,25 @@ export const NotesView: React.FC = () => {
       content
     })
     setIsSaved(true)
+  }
+
+  const handleExport = async (format: NoteExportFormat, allNotes = false) => {
+    setExportMenuOpen(false)
+    setExportStatus(null)
+    try {
+      const res = allNotes && activeWorkspace
+        ? await window.learnTest.export.exportAllNotes(activeWorkspace.id, format)
+        : activeNote
+          ? await window.learnTest.export.exportNote(activeNote.id, format)
+          : null
+      if (res && !res.canceled) {
+        setExportStatus(`Exported ${res.fileName || format.toUpperCase()}`)
+        setTimeout(() => setExportStatus(null), 3500)
+      }
+    } catch (err) {
+      setExportStatus(err instanceof Error ? err.message : 'Export failed')
+      setTimeout(() => setExportStatus(null), 4000)
+    }
   }
 
   const insertFormatting = (prefix: string, suffix: string = '') => {
@@ -257,7 +280,7 @@ export const NotesView: React.FC = () => {
         {activeNote ? (
           <div className="flex-1 flex flex-col h-full overflow-hidden">
             {/* Top Toolbar: Formatting, View Modes & Save Status */}
-            <div className="px-6 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--surface-raised)] flex items-center justify-between shrink-0 gap-4">
+            <div className="px-4 py-2 border-b border-[var(--border-subtle)] bg-[var(--surface-raised)] flex flex-wrap items-center justify-between shrink-0 gap-2">
               {/* Left: Quick Markdown Formatting Toolbar */}
               <div className="flex items-center gap-1">
                 <button
@@ -374,6 +397,71 @@ export const NotesView: React.FC = () => {
                   </span>
                 </div>
 
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setExportMenuOpen((v) => !v)}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-xs font-mono uppercase tracking-wider text-[var(--text-primary)] cursor-pointer"
+                    title="Export note as PDF, TXT, or DOCX"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Export</span>
+                  </button>
+                  {exportMenuOpen && (
+                    <div className="absolute right-0 mt-1.5 w-44 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] shadow-xl z-40 py-1 text-xs font-mono">
+                      <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+                        Current note
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleExport('pdf', false)}
+                        className="w-full text-left px-3 py-1.5 hover:bg-[var(--surface-hover)] text-[var(--text-primary)] cursor-pointer"
+                      >
+                        Export as PDF
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExport('docx', false)}
+                        className="w-full text-left px-3 py-1.5 hover:bg-[var(--surface-hover)] text-[var(--text-primary)] cursor-pointer"
+                      >
+                        Export as DOCX
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExport('txt', false)}
+                        className="w-full text-left px-3 py-1.5 hover:bg-[var(--surface-hover)] text-[var(--text-primary)] cursor-pointer"
+                      >
+                        Export as TXT
+                      </button>
+                      <div className="my-1 border-t border-[var(--border-subtle)]" />
+                      <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+                        All workspace notes
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleExport('pdf', true)}
+                        className="w-full text-left px-3 py-1.5 hover:bg-[var(--surface-hover)] text-[var(--text-primary)] cursor-pointer"
+                      >
+                        All as PDF
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExport('docx', true)}
+                        className="w-full text-left px-3 py-1.5 hover:bg-[var(--surface-hover)] text-[var(--text-primary)] cursor-pointer"
+                      >
+                        All as DOCX
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExport('txt', true)}
+                        className="w-full text-left px-3 py-1.5 hover:bg-[var(--surface-hover)] text-[var(--text-primary)] cursor-pointer"
+                      >
+                        All as TXT
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <button
                   onClick={handleSave}
                   disabled={isSaved}
@@ -391,6 +479,11 @@ export const NotesView: React.FC = () => {
             </div>
 
             {/* Note Title Input */}
+            {exportStatus && (
+              <div className="mx-8 mt-3 px-3 py-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-xs font-mono text-emerald-400">
+                {exportStatus}
+              </div>
+            )}
             <div className="px-8 pt-6 pb-2 shrink-0">
               <input
                 type="text"
