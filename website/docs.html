@@ -188,8 +188,23 @@
                 </tr>
                 <tr>
                   <td>Study tools</td>
-                  <td>SM-2 flashcards, timed exams, synthesis, Pomodoro, analytics, export</td>
-                  <td>SM-2 flashcards, MCQs + AI drafts, summary/outline, Pomodoro, progress ledger, JSON backup</td>
+                  <td>SM-2 flashcards, timed exams, synthesis, troubleshooting, Pomodoro, analytics, JSON backup</td>
+                  <td>SM-2 flashcards, MCQs + AI drafts, summary/outline, troubleshooting, Pomodoro, ledger, JSON backup</td>
+                </tr>
+                <tr>
+                  <td>Note export</td>
+                  <td>Single note or all notes as PDF, DOCX, or TXT (native Save Dialog)</td>
+                  <td>Single note or all notes as PDF, DOCX, or TXT (SAF)</td>
+                </tr>
+                <tr>
+                  <td>Device sync</td>
+                  <td>QR + 6-digit OTP over LAN (AES-256-GCM, <em>Sync whenever</em> / <em>Ask</em>)</td>
+                  <td>QR + 6-digit OTP over LAN (AES-256-GCM, <em>Sync whenever</em> / <em>Ask</em>)</td>
+                </tr>
+                <tr>
+                  <td>Theme &amp; contrast</td>
+                  <td>Unified Paper &amp; Emerald (dark <code>#12161A</code>/<code>#181E23</code>, WCAG AA muted text)</td>
+                  <td>Unified Paper &amp; Emerald (dark <code>#12161A</code>/<code>#181E23</code>, theme-aware logo tile)</td>
                 </tr>
               </tbody>
             </table>
@@ -344,11 +359,14 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
                 </tr>
                 <tr>
                   <td><code>release.yml</code></td>
-                  <td><code>ubuntu-latest</code>, <code>windows-latest</code>, <code>macos-latest</code></td>
-                  <td>Native <code>.AppImage</code>/<code>.deb</code>, NSIS <code>.exe</code>, and <code>.dmg</code>; attaches to GitHub Release on <code>v*</code> tags</td>
+                  <td><code>ubuntu-latest</code>, <code>windows-2022</code>, <code>macos-latest</code></td>
+                  <td>Native <code>.AppImage</code>/<code>.deb</code> (<code>x64</code>), NSIS <code>.exe</code> (<code>x64</code>), and <code>.dmg</code> (<code>x64</code> &amp; <code>arm64</code>); attaches to GitHub Release on <code>v*</code> tags</td>
                 </tr>
               </tbody>
             </table>
+          </div>
+          <div class="docs-note">
+            <strong>Linux AppImage note:</strong> Distros without <code>libfuse2</code> (Ubuntu 24.04+, Arch, Fedora) can run <code>./Learn-and-Test.AppImage --appimage-extract-and-run</code> or install the <code>.deb</code> package.
           </div>
           <div class="docs-code">
             <pre><code id="doc-pkg"># Run on the matching native OS
