@@ -36,6 +36,18 @@
 
 ---
 
+## Download v26.0.1
+
+| Platform | Download | Notes |
+| :--- | :--- | :--- |
+| **Linux (x64)** | [AppImage](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-x64.AppImage) · [.deb](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-amd64.deb) | Use `--appimage-extract-and-run` if `libfuse2` is absent |
+| **Windows (x64)** | [NSIS Setup .exe](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-Setup-26.0.1-x64.exe) | Native `windows-2022` build |
+| **macOS** | [Apple Silicon (.dmg)](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-arm64.dmg) · [Intel (.dmg)](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-x64.dmg) | Native `arm64` and `x64` DMGs |
+| **Android (API 26–35)** | [LearnAndTest-26.0.1-android.apk](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-android.apk) | HTTPS API-key-only companion app |
+| **Checksums** | [SHA256SUMS.txt](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/SHA256SUMS.txt) | [All release notes & assets](https://github.com/Frictionalfor/Learn-Test/releases/tag/v26.0.1) |
+
+---
+
 ## Platforms
 
 | Platform | Stack | AI Providers | Storage |
