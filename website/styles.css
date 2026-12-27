@@ -173,8 +173,10 @@ code, pre {
    ========================================================================== */
 
 .site-header {
-  position: sticky;
+  position: fixed;
   top: 14px;
+  left: 0;
+  right: 0;
   z-index: 60;
   padding: 0 20px;
   pointer-events: none;
@@ -187,15 +189,27 @@ code, pre {
   height: 58px;
   padding: 0 10px 0 16px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-nav);
+  background: color-mix(in srgb, var(--surface) 42%, transparent);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow:
+    0 12px 34px -14px rgba(15, 23, 42, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.72) inset,
+    0 -1px 0 rgba(15, 23, 42, 0.05) inset;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
+  transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+html.dark .nav-pill {
+  background: color-mix(in srgb, var(--surface) 38%, transparent);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 16px 40px -14px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.12) inset;
 }
 
 .brand {
@@ -244,8 +258,12 @@ code, pre {
 }
 
 .main-nav a:hover {
-  background: var(--surface-tint);
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
   color: var(--text);
+}
+
+html.dark .main-nav a:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .header-actions {
@@ -259,7 +277,7 @@ code, pre {
   height: 38px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 58%, transparent);
   color: var(--text-2);
   display: inline-flex;
   align-items: center;
@@ -269,7 +287,7 @@ code, pre {
 
 .icon-btn:hover {
   color: var(--text);
-  background: var(--surface-tint);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
   border-color: var(--border-strong);
 }
 
@@ -283,12 +301,19 @@ code, pre {
   max-width: 1080px;
   margin: 10px auto 0;
   padding: 12px 18px;
-  border-radius: 22px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--surface) 64%, transparent);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.52);
   box-shadow: var(--shadow-card);
   flex-direction: column;
   gap: 2px;
+}
+
+html.dark .mobile-nav {
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .mobile-nav.open {
@@ -376,7 +401,7 @@ code, pre {
 
 .hero {
   position: relative;
-  padding: 86px 0 56px;
+  padding: 138px 0 56px;
   text-align: center;
   overflow: hidden;
 }
@@ -2201,7 +2226,7 @@ button.plat-pill:hover {
   .site-header { padding: 0 10px; }
   .nav-pill { padding: 0 8px 0 12px; gap: 8px; }
   .btn-sm { padding: 0 12px; font-size: 12.5px; }
-  .hero { padding: 62px 0 38px; }
+  .hero { padding: 120px 0 38px; }
   .win-dots { display: none; }
   .nb-badge { display: none; }
   .studio-topbar { padding: 10px 12px; }
