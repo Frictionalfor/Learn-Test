@@ -19,6 +19,21 @@
   <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/dependency-audit.yml"><code>Dependency Hygiene</code></a>
 </p>
 
+<p align="center">
+  <code>A Krow Product</code>
+</p>
+
+<p align="center">
+  <strong>Learn&amp;Test is a product of Krow.</strong><br />
+  Learn&amp;Test is developed and maintained as part of the Krow ecosystem. Krow is the brand behind the project, while Learn&amp;Test remains its own independent product with a dedicated application, website, documentation and repository.
+</p>
+
+<p align="center">
+  <strong>Created by Swanand Gajkeshwar.</strong><br />
+  <a href="https://krow-mocha.vercel.app/">Krow Website</a> ·
+  <a href="https://github.com/krowft/">Krow GitHub</a>
+</p>
+
 ---
 
 ## Platforms
@@ -144,3 +159,16 @@ Learn-Test/
 ├── tests/                     # Vitest unit/integration tests + Playwright E2E
 └── website/                   # Static site, demo.mp4, assets, and docs.html
 ```
+
+---
+
+<p align="center">
+  Learn&amp;Test is proudly built as part of the Krow ecosystem.<br />
+  <a href="https://krow-mocha.vercel.app/">Krow Website</a> ·
+  <a href="https://learn-test-website.vercel.app/">Learn&amp;Test Website</a> ·
+  <a href="https://github.com/krowft/">Krow GitHub</a>
+</p>
+
+<p align="center">
+  <strong>Learn&amp;Test — An open-source product by Krow, created by Swanand Gajkeshwar.</strong>
+</p>
