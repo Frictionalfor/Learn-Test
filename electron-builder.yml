@@ -23,6 +23,9 @@ asar: true
 asarUnpack:
   - '**/*.node'
 
+dmg:
+  artifactName: LearnAndTest-${version}-${arch}.dmg
+
 mac:
   category: public.app-category.education
   target:
