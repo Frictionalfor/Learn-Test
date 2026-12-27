@@ -14,6 +14,7 @@ import type {
 } from '@shared/types/test'
 import { createAppError } from '@shared/types/error'
 import { extractJson } from '../utils/jsonExtractor'
+import { sanitizeErrorMessage } from '../utils/errorNormalizer'
 
 const QuestionSchema = z.object({
   type: z.enum(['mcq', 'true_false', 'short_answer']).default('mcq'),
@@ -132,68 +133,126 @@ Strict validation requirements:
     const testId = crypto.randomUUID()
     const now = new Date().toISOString()
     let skippedCount = 0
+    const questionStems = new Set<string>()
 
-    for (const q of parsed.questions) {
-      const qType = q.type || 'mcq'
-      if (qType === 'mcq') {
-        const trimmedOptions = (q.options || []).map((o) => o.trim()).filter(Boolean)
-        const trimmedAnswer = q.correctAnswer.trim()
-        const matchIndex = trimmedOptions.findIndex(
-          (o) => o.toLowerCase() === trimmedAnswer.toLowerCase()
+    const appendValidatedQuestions = (
+      questions: z.infer<typeof QuestionSchema>[]
+    ): number => {
+      let skipped = 0
+      for (const q of questions) {
+        if (validatedQuestions.length >= count) break
+
+        const question = q.question.trim()
+        const stem = question.toLowerCase()
+        if (questionStems.has(stem)) {
+          continue
+        }
+
+        const qType = q.type || 'mcq'
+        if (qType === 'mcq') {
+          const trimmedOptions = (q.options || []).map((o) => o.trim()).filter(Boolean)
+          const trimmedAnswer = q.correctAnswer.trim()
+          const matchIndex = trimmedOptions.findIndex(
+            (o) => o.toLowerCase() === trimmedAnswer.toLowerCase()
+          )
+          if (matchIndex === -1 || trimmedOptions.length < 2) {
+            skipped++
+            continue
+          }
+
+          validatedQuestions.push({
+            id: crypto.randomUUID(),
+            testId,
+            type: 'mcq',
+            question,
+            options: trimmedOptions,
+            correctAnswer: trimmedOptions[matchIndex],
+            explanation: q.explanation?.trim(),
+            difficulty: q.difficulty,
+            createdAt: now
+          })
+        } else if (qType === 'true_false') {
+          const trimmedAnswer = q.correctAnswer.trim().toLowerCase()
+          const normalizedAnswer =
+            trimmedAnswer === 'true' ? 'True' : trimmedAnswer === 'false' ? 'False' : null
+          if (!normalizedAnswer) {
+            skipped++
+            continue
+          }
+
+          validatedQuestions.push({
+            id: crypto.randomUUID(),
+            testId,
+            type: 'true_false',
+            question,
+            options: ['True', 'False'],
+            correctAnswer: normalizedAnswer,
+            explanation: q.explanation?.trim(),
+            difficulty: q.difficulty,
+            createdAt: now
+          })
+        } else if (qType === 'short_answer') {
+          if (!q.correctAnswer.trim()) {
+            skipped++
+            continue
+          }
+
+          validatedQuestions.push({
+            id: crypto.randomUUID(),
+            testId,
+            type: 'short_answer',
+            question,
+            options: [],
+            correctAnswer: q.correctAnswer.trim(),
+            explanation: q.explanation?.trim(),
+            difficulty: q.difficulty,
+            createdAt: now
+          })
+        }
+
+        if (validatedQuestions.at(-1)?.question === question) {
+          questionStems.add(stem)
+        }
+      }
+
+      return skipped
+    }
+
+    skippedCount += appendValidatedQuestions(parsed.questions)
+
+    let supplementError: string | undefined
+    if (validatedQuestions.length < count && parsed.questions.length < count) {
+      const missingCount = count - validatedQuestions.length
+      const existingQuestions = validatedQuestions.map((q) => `- ${q.question}`).join('\n')
+      const supplementSystemPrompt = systemPrompt.replace(
+        `- Exactly ${count} questions.`,
+        `- Generate exactly ${missingCount} additional questions. Do not repeat these question stems:\n${existingQuestions || '- None'}`
+      )
+
+      try {
+        const { text: supplementText } = await this.aiGateway.chat(
+          {
+            modelId: '',
+            messages: [
+              { role: 'system', content: supplementSystemPrompt },
+              {
+                role: 'user',
+                content: `The first response produced ${validatedQuestions.length} valid question(s). Generate exactly ${missingCount} additional, distinct question(s) on "${topic}".${contextPrompt}`
+              }
+            ],
+            temperature: 0.5
+          },
+          dto.modelId
         )
-        if (matchIndex === -1 || trimmedOptions.length < 2) {
-          skippedCount++
-          continue
-        }
-
-        validatedQuestions.push({
-          id: crypto.randomUUID(),
-          testId,
-          type: 'mcq',
-          question: q.question.trim(),
-          options: trimmedOptions,
-          correctAnswer: trimmedOptions[matchIndex],
-          explanation: q.explanation?.trim(),
-          difficulty: q.difficulty,
-          createdAt: now
-        })
-      } else if (qType === 'true_false') {
-        const trimmedAnswer = q.correctAnswer.trim().toLowerCase()
-        const normalizedAnswer =
-          trimmedAnswer === 'true' ? 'True' : trimmedAnswer === 'false' ? 'False' : null
-        if (!normalizedAnswer) {
-          skippedCount++
-          continue
-        }
-
-        validatedQuestions.push({
-          id: crypto.randomUUID(),
-          testId,
-          type: 'true_false',
-          question: q.question.trim(),
-          options: ['True', 'False'],
-          correctAnswer: normalizedAnswer,
-          explanation: q.explanation?.trim(),
-          difficulty: q.difficulty,
-          createdAt: now
-        })
-      } else if (qType === 'short_answer') {
-        if (!q.correctAnswer.trim()) {
-          skippedCount++
-          continue
-        }
-
-        validatedQuestions.push({
-          id: crypto.randomUUID(),
-          testId,
-          type: 'short_answer',
-          question: q.question.trim(),
-          options: [],
-          correctAnswer: q.correctAnswer.trim(),
-          explanation: q.explanation?.trim(),
-          difficulty: q.difficulty,
-          createdAt: now
-        })
+        const supplement = TestPayloadSchema.parse(
+          JSON.parse(extractJson(supplementText))
+        )
+        skippedCount += appendValidatedQuestions(supplement.questions)
+      } catch (err) {
+        supplementError = sanitizeErrorMessage(
+          err instanceof Error ? err.message : String(err)
+        )
+        console.warn(`[TestService] Supplemental question generation failed: ${supplementError}`)
       }
     }
 
@@ -207,7 +266,9 @@ Strict validation requirements:
     let generationWarning: string | undefined
     if (validatedQuestions.length < count) {
       const missingCount = count - validatedQuestions.length
-      if (skippedCount > 0) {
+      if (supplementError) {
+        generationWarning = `Generated ${validatedQuestions.length} of ${count} requested questions. Could not generate ${missingCount} more: ${supplementError}`
+      } else if (skippedCount > 0) {
         generationWarning = `Generated ${validatedQuestions.length} of ${count} requested questions (${skippedCount} malformed item${skippedCount === 1 ? '' : 's'} discarded).`
       } else {
         generationWarning = `Generated ${validatedQuestions.length} of ${count} requested questions (${missingCount} fewer than requested by the model).`
