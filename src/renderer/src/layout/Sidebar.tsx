@@ -178,7 +178,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab }) => {
             {activeModel?.displayName || 'No model'}
           </span>
         </span>
-        <span className="tracking-tight text-[var(--text-tertiary)] text-[9px]">v1.0.0</span>
+        <span className="tracking-tight text-[var(--text-tertiary)] text-[9px]">v26.0.1</span>
       </div>
     </aside>
   )

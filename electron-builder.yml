@@ -1,6 +1,6 @@
 appId: com.learntest.app
 productName: Learn and Test
-copyright: Copyright © 2026 Learn&Test Authors
+copyright: Copyright © 2026 Learn&Test (A Krow Product)
 
 directories:
   output: /tmp/release

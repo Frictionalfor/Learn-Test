@@ -1,8 +1,8 @@
 {
   "name": "learntest",
   "desktopName": "Learn and Test",
-  "version": "1.0.0",
-  "description": "AI-powered learning and assessment workspace",
+  "version": "26.0.1",
+  "description": "Local-first AI-powered learning and assessment workspace by Krow",
   "author": "Learn&Test Authors <authors@learntest.app>",
   "main": "./out/main/index.js",
   "scripts": {
