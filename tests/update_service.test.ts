@@ -91,4 +91,10 @@ describe('UpdateService', () => {
     expect(selectDesktopAssetUrl(assets, 'win32', 'x64')).toContain('.exe')
     expect(selectDesktopAssetUrl(assets, 'darwin', 'arm64')).toBeNull()
   })
+
+  it('recognizes v26.0.1 as newer than 1.0.0 and equal to 26.0.1', () => {
+    expect(isNewerVersion('1.0.0', 'v26.0.1')).toBe(true)
+    expect(isNewerVersion('26.0.1', 'v26.0.1')).toBe(false)
+    expect(isNewerVersion('26.0.1', '26.0.2')).toBe(true)
+  })
 })
