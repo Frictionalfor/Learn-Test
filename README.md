@@ -1,184 +1,141 @@
-# Learn&Test — Cross-Platform AI Learning & Assessment Desktop Application
+<p align="center">
+  <img src="build/icon.png" alt="Learn&Test logo" width="88" height="88" />
+</p>
 
-**Learn&Test** is a local-first desktop application built with Electron, React, TypeScript, Vite, Tailwind CSS, and SQLite. It combines source-grounded AI learning, local and cloud model abstraction, verifiable citations, examinations, flashcard spaced repetition, and strict privacy mode controls.
+<h1 align="center">Learn&amp;Test</h1>
 
----
+<p align="center">
+  Local-first desktop and Android learning &amp; assessment workspace — source-grounded citations, exams, SM-2 flashcards, study notes, and provider-agnostic AI.
+</p>
 
-## Architecture Overview
-
-Learn&Test adheres strictly to a multi-layered, secure Electron architecture:
-
-```text
-React Renderer (Untrusted)
-      ↓
-Preload Context Bridge (Typed IPC: window.learnTest)
-      ↓
-Electron Main Process (Trusted)
-      ↓
-Application Services (Workspace, Source, Chat, Test, Flashcard, Note, AI)
-      ↓
-Domain Logic & Security (PathValidator, CredentialStorage, Anti-Prompt-Injection)
-      ↓
-Infrastructure Layer
- ├── SQLite (better-sqlite3 + FTS5 BM25 Full-Text Retrieval)
- ├── Filesystem (Isolated workspace directory storage)
- └── AI Provider Abstraction (Ollama, LM Studio, OpenAI, Google Gemini, OpenRouter)
-```
+<p align="center">
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/app-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/app-ci.yml/badge.svg" alt="Application CI" /></a>
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/android-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/android-ci.yml/badge.svg" alt="Android CI" /></a>
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/website-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/website-ci.yml/badge.svg" alt="Website CI" /></a>
+</p>
 
 ---
 
-## Key Features Built & Implemented
+## Platforms
 
-### 1. Workspace Management
-- Create, rename, customize, and delete course or study workspaces.
-- Real-time workspace statistics (sources count, tests completed, flashcards reviewed, notes count).
-- Per-workspace model settings and preferences.
-
-### 2. Source Grounding & Document Processing Pipeline
-- Ingestion of **PDF** (page-by-page text extraction), **Markdown** (heading-based sectioning), and **Plain Text**.
-- Processing pipeline states: `queued` → `parsing` → `extracted` → `chunking` → `indexing` → `ready` (or `failed`).
-- Sliding-window chunking with configurable overlap and offset tracking.
-- Local **SQLite FTS5** indexing for instant BM25 keyword retrieval, with hybrid embedding reranking when a local Ollama embedding model is available and deterministic BM25 fallback otherwise.
-
-### 3. Source-Grounded AI Chat & Verifiable Citations
-- Multi-turn conversation history stored in SQLite.
-- Real-time token streaming with live citation indicators.
-- Each citation references source title, page number, and original excerpt.
-- Interactive citation inspector popup in the UI.
-- Direct model switcher in the chat interface.
-- Safe markdown rendering via shared `Prose` component; no `dangerouslySetInnerHTML`.
-
-### 4. Multi-Provider AI Abstraction Layer
-- **Local Runtimes**: Ollama (`http://127.0.0.1:11434`), LM Studio (`http://127.0.0.1:1234/v1`).
-- **Cloud Providers**: OpenAI, Google Gemini, OpenRouter, and generic OpenAI-compatible custom endpoints.
-- Auto-discovery mechanism for detecting active local models.
-- Capability tracking per model (streaming, vision, embeddings, tools, structured output).
-
-### 5. Strict Local-Only Privacy Mode
-- One-click global toggle.
-- When enabled, all external cloud provider calls are strictly blocked in the ModelRouter.
-- Only local models (Ollama, LM Studio) are routed; silent fallback to cloud is prohibited.
-- Clear visual indicator in the desktop header.
-
-### 6. Examination Mode & Assessments
-- AI-generated multiple-choice questions (MCQs) with strict JSON schema validation via Zod.
-- Domain integrity checks: validates that questions have distinct options and correct answers match existing options.
-- Timed examination mode with interactive answering stepper.
-- Automatic scoring, percentage calculation, and per-question explanations.
-
-### 7. Spaced Repetition Flashcards
-- Deck view of flashcards with prompt front and explanation back.
-- AI card generator grounded in course documents.
-- Manual card creator.
-- Interactive 3D flip card review session with "Got It Right" vs "Need Practice" spaced repetition interval tracking.
-
-### 8. Study Notes
-- Dedicated note-taking workspace for summaries, formulas, and lecture takeaways with auto-save.
-- Safe Markdown preview rendered through the shared `Prose` component; no raw HTML injection.
-
-### 9. UI Design System
-- Academic & editorial design tokens: "Ink & Graphite" dark theme and "Parchment & Warm Editorial" light theme.
-- Shared primitives: `cn()` utility, `Prose` safe markdown renderer, accessible focus-visible outlines, `prefers-reduced-motion` support.
-- Standardized tactile radii: 4px controls, 6px buttons/inputs, 8px dialogs.
-- Quiet model status indicator in sidebar footer; no loud novelty badges or emoji in UI.
-
-### 10. Security & Secret Protection
-- `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, strict Content Security Policy.
-- File imports are restricted to paths approved by the native file dialog.
-- API keys are encrypted via the operating system secure credential storage (or AES-256-GCM fallback).
-- API keys are never stored in plaintext in SQLite, never logged, and masked in the UI (`sk-••••••••abcd`).
-- Anti-prompt-injection boundaries isolate untrusted retrieved source content from system instructions.
+| Platform | Stack | AI Providers | Storage |
+| :--- | :--- | :--- | :--- |
+| **Desktop** (Linux, Windows, macOS) | Electron, React, TypeScript, Vite, Tailwind CSS, Zustand | Ollama, LM Studio, OpenAI, Google Gemini, Anthropic, OpenRouter, custom OpenAI-compatible | SQLite (`better-sqlite3` + FTS5 BM25 + optional local embeddings) |
+| **Android** (`android/`, API 26–35) | Kotlin, Jetpack Compose, Material 3, Gradle | HTTPS API-key-only: Google Gemini, OpenAI, Anthropic Claude, OpenRouter, custom HTTPS API | SQLite (`SQLiteOpenHelper`, optional FTS5 + keyword fallback) + Android Keystore |
+| **Website & Docs** (`website/`) | Plain HTML, CSS, JS, self-hosted WOFF2 fonts | Static landing page, interactive demo, video (`demo.mp4`), and full docs hub (`docs.html`) | Zero external runtime dependencies |
 
 ---
 
-## Build & Distribution
+## Desktop Features
 
-Production builds are generated with `electron-vite` and packaged with `electron-builder`.
+- **Workspaces & Sources:** Multi-workspace library with PDF, Markdown, DOCX, and plain-text ingestion, sliding-window chunking, and SQLite FTS5 BM25 search (with hybrid local embedding reranking when Ollama/LM Studio exposes an embedding model).
+- **Grounded Chat & Citations:** Multi-turn SQLite history, streaming responses with cancellation, clickable excerpt citations, runtime model switching, and safe Markdown rendering (`Prose` component; no `dangerouslySetInnerHTML`).
+- **Local-Only Privacy Mode:** Global toggle that blocks cloud providers and prevents silent cloud fallback.
+- **Assessments & Active Recall:** AI-generated MCQs with Zod schema validation and discrepancy warnings when malformed items are skipped, timed quiz mode, and SM-2 spaced-repetition flashcards.
+- **Notes, Synthesis, Pomodoro & Analytics:** Obsidian-style matte graphite & violet UI, Markdown notes with **PDF, DOCX, and TXT export**, summarization/explanation tools, focus timer, study ledger, global search, and workspace export.
+- **Device Sync (QR + OTP):** Encrypted peer-to-peer LAN sync (`learntest-sync-v1`, AES-256-GCM + shared 6-digit OTP) for notes, flashcards, quiz attempts, and study sessions with **Sync whenever** and **Ask before syncing** modes.
+- **Electron Security:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, dialog-authorized file imports, OS-backed credential encryption (`safeStorage` with hardened AES-256-GCM fallback), and secret redaction.
+
+## Android App (`android/`)
+
+A native Kotlin + Jetpack Compose companion app using the **Obsidian** matte graphite & violet design system:
+
+- **Sources:** SAF import for PDF (`pdfbox-android`), DOCX (ZIP/XML pull parser with decompression cap), Markdown, and TXT, plus pasted text indexing and chunk search.
+- **Notes:** Unboxed Markdown notes with a Write/Preview bottom sheet, zero-WebView safe Compose Markdown renderer (`SafeMarkdown`), and **PDF, DOCX, and TXT export** (single note or all notes).
+- **Device Sync:** QR code + 6-digit shared OTP LAN sync (`learntest-sync-v1`, AES-256-GCM) compatible with Desktop, with **Sync whenever** and **Ask before syncing** modes.
+- **Study:** SM-2 flashcards (`Again` / `Hard` / `Good` / `Easy`), manual & AI-drafted quizzes with strict JSON validation, and summary/outline generation.
+- **Chat:** Streaming SSE answers with Stop button, clickable source citations, and keyed-only fallback across saved cloud API keys.
+- **Tools:** Global search, typographic Pomodoro focus timer, ruled progress ledger, quiz score bars, API key management, and JSON workspace backup export (never includes keys).
+
+Android enforces **HTTPS-only** traffic (`cleartextTrafficPermitted="false"`) and stores API keys encrypted with **Android Keystore (AES-256-GCM)**.
+
+---
+
+### Device Sync Setup (Phone ↔ Laptop ↔ Any)
+
+1. On **Device A**, open **Settings → Device Sync** (Desktop) or **Tools → Device sync** (Android) and click **Generate QR & OTP**.
+2. Choose **Sync whenever** (automatic merge) or **Ask before syncing** (review/approve incoming changes first).
+3. On **Device B**, paste the `learntest-sync://pair?...` URI (or scan the QR), enter the **6-digit common OTP**, and tap **Pair & sync**.
+4. Allow TCP port `43197` on your local firewall if prompted. Both sides share the same AES-256-GCM protocol; a wrong OTP is rejected immediately.
+
+### Quick Start
+
+### Desktop
 
 ```bash
-pnpm build
-npx electron-builder build --linux --win --config.directories.output=release
-```
-
-Current binaries in `release/`:
-- **Linux**: `Learn and Test-1.0.0.AppImage`
-- **Windows**: `Learn and Test Setup 1.0.0.exe`
-
-> Note: A macOS DMG can only be built on a Mac because `electron-builder` requires `sips`, which is a macOS-only image-processing tool.
-
-## Development & Testing
-
-### Requirements
-- Node.js >= 18 (Tested on v26)
-- pnpm >= 10
-
-### Commands
-
-```bash
-# Install dependencies
 pnpm install
-
-# Run TypeScript typecheck
 pnpm typecheck
-
-# Run automated unit and integration tests (Vitest)
 pnpm test
-
-# Build production bundle for Electron Main, Preload, and Renderer
 pnpm build
-
-# Run Electron end-to-end tests (requires a prior `pnpm build`)
 pnpm test:e2e
-
-# Launch application in Electron development mode
 pnpm dev
 ```
 
-E2E tests isolate Electron's `userData` in a temporary directory and disable local model auto-discovery (`LEARNTEST_USER_DATA_DIR`, `LEARNTEST_DISABLE_LOCAL_DISCOVERY=1`) so they do not depend on a running local AI runtime or modify real user data.
+### Android
+
+```bash
+cd android
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
+export ANDROID_HOME="$HOME/Android/Sdk"
+
+./gradlew testDebugUnitTest assembleDebug
+```
+
+APK output: `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+### Website & Docs
+
+```bash
+python3 -m http.server 4173 --directory website
+```
+
+Open <http://127.0.0.1:4173> (landing page) or <http://127.0.0.1:4173/docs.html> (documentation hub).
 
 ---
+
+## Packaging & CI Workflows
+
+Pre-built binaries are not committed to git. Native installers are packaged via GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)) on `v*` tags or manual `workflow_dispatch`:
+
+- **Linux (`ubuntu-latest`):** `.AppImage` & `.deb` (`pnpm package:linux`)
+- **Windows (`windows-latest`):** NSIS `.exe` (`pnpm package:win`)
+- **macOS (`macos-latest`):** `.dmg` (`pnpm package:mac`)
+
+*(Because `better-sqlite3` compiles a native addon per OS and macOS `.dmg` requires macOS tooling, build each installer on its native OS or via the `release.yml` matrix.)*
+
+| Workflow | Purpose |
+| :--- | :--- |
+| [`app-ci.yml`](.github/workflows/app-ci.yml) | Desktop typecheck, Vitest (`14` files / `70` tests), build, and Playwright Electron E2E |
+| [`android-ci.yml`](.github/workflows/android-ci.yml) | Android JDK 21 JUnit unit tests (`9` tests) and debug APK build |
+| [`website-ci.yml`](.github/workflows/website-ci.yml) | Static file, SVG/PNG/MP4 header, JS syntax, link integrity, secret scan, and HTTP checks |
+| [`release.yml`](.github/workflows/release.yml) | Native 3-OS installer matrix + GitHub Release publishing on `v*` tags |
+
+---
+
+## Documentation
+
+- [Open-Source Docs Portal](website/docs.html) — searchable sidebar docs (preview via `website/` server)
+- [CONTRIBUTING.md](CONTRIBUTING.md) — setup, tests, branch/PR workflow
+- [ARCHITECTURE.md](ARCHITECTURE.md) — desktop, Android, website, and CI layers
+- [PROVIDERS.md](PROVIDERS.md) — provider contract, desktop local+cloud & Android API-key matrix
+- [SECURITY.md](SECURITY.md) — Electron hardening, Keystore vault, prompt-injection boundaries
+- [DATABASE.md](DATABASE.md) — SQLite schema and migrations
+- [PLAN.md](PLAN.md) — MVP and roadmap scope
+- [SECURITY_AUDIT_REPORT.md](SECURITY_AUDIT_REPORT.md) — audit history and verified fixes
 
 ## Project Structure
 
 ```text
-Learn&Test/
-├── electron.vite.config.ts    # Electron-Vite multi-target configuration
-├── electron-builder.yml       # Packaging config for Windows, Linux, macOS
-├── migrations/                # SQLite deterministic migration scripts
-│   └── 001_initial.sql        # Tables, foreign keys, indexes, FTS5 virtual table
-├── release/                   # Platform binaries (AppImage, NSIS installer)
+Learn-Test/
+├── .github/workflows/         # app-ci, android-ci, website-ci, release
+├── android/                   # Native Kotlin + Jetpack Compose Android app
+├── build/                     # Paper & Emerald icon assets (svg, png, ico)
+├── migrations/                # SQLite migration scripts for desktop
 ├── src/
-│   ├── main/                  # Electron Main process
-│   │   ├── ai/                # Provider adapters, registry, router, gateway
-│   │   ├── database/          # Connection, migrations, 13 SQLite repositories
-│   │   ├── ipc/               # Typed IPC registration and validation
-│   │   ├── rag/               # PDF/MD/TXT parsers, chunker, BM25 retriever
-│   │   ├── security/          # OS credential storage, path validator
-│   │   ├── services/          # Workspace, Source, Chat, Test, Flashcard, Note, AI
-│   │   └── index.ts           # App lifecycle and window creation
-│   ├── preload/               # Secure context bridge (window.learnTest)
-│   ├── renderer/              # React frontend application
-│   │   └── src/
-│   │       ├── App.tsx        # Application root, initialization, toast container
-│   │       ├── main.tsx       # React DOM mount
-│   │       ├── layout/        # Application shell: AppShell, Header, Sidebar
-│   │       ├── common/        # Shared components: CommandPalette, Prose, ToastContainer
-│   │       ├── core/          # Global Zustand stores: workspace, model, theme, toast
-│   │       ├── features/      # Feature modules (components/, store/, hooks/, services/, types/)
-│   │       │   ├── analytics/
-│   │       │   ├── chat/
-│   │       │   ├── flashcards/
-│   │       │   ├── learning/
-│   │       │   ├── notes/
-│   │       │   ├── pomodoro/
-│   │       │   ├── settings/
-│   │       │   ├── sources/
-│   │       │   ├── tests/
-│   │       │   └── workspaces/
-│   │       ├── styles/        # Tailwind CSS v4 globals, design tokens, prose, motion
-│   │       └── utils/         # Shared helpers: cn(), sound
-│   └── shared/                # Shared TypeScript contracts, DTOs, and error types
-└── tests/                     # Automated Vitest and Playwright test suites
-    ├── *.test.ts              # Unit and integration tests (providers, RAG, repositories, security, validation)
-    └── e2e/app.spec.ts        # Electron IPC and UI end-to-end tests
+│   ├── main/                  # Electron main process, AI adapters, RAG, services, SQLite
+│   ├── preload/               # Typed context bridge (window.learnTest)
+│   ├── renderer/              # React 19 UI + logo.svg favicon
+│   └── shared/                # Shared TypeScript contracts & Zod schemas
+├── tests/                     # Vitest unit/integration tests + Playwright E2E
+└── website/                   # Static site, demo.mp4, assets, and docs.html
 ```
