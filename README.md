@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source srcset="website/assets/logo.svg" type="image/svg+xml" />
-    <img src="build/icon.png" alt="Learn&Test logo" width="96" height="96" />
-  </picture>
+  <img src="./build/icon.png" alt="Learn&Test logo" width="112" height="112" />
 </p>
 
 <h1 align="center">Learn&amp;Test</h1>
