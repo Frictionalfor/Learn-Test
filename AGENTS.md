@@ -1328,7 +1328,7 @@ A task is complete only when:
 
 Keep these facts aligned when modifying the repository:
 
-- **Desktop (`src/`, `migrations/`, `tests/`):** Electron + React + TypeScript + SQLite (`better-sqlite3`). Verify with `pnpm typecheck && pnpm test && pnpm build` (currently 17 files / 81 tests).
+- **Desktop (`src/`, `migrations/`, `tests/`):** Electron + React + TypeScript + SQLite (`better-sqlite3`). Verify with `pnpm typecheck && pnpm test && pnpm build` (currently 19 files / 93 tests including update & release parity checks).
 - **Android (`android/`):** Native Kotlin + Jetpack Compose + Material 3 companion app, strictly **HTTPS API-key-only** (`cleartextTrafficPermitted="false"`, zero Ollama/local runtimes). Verify with `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew testDebugUnitTest assembleDebug --no-daemon` (currently 13 JUnit tests).
 - **Website & Docs (`website/`):** Static landing page (`index.html`), open-source docs portal (`docs.html`, `docs.css`, `docs.js`), curvy translucent glass navbar, and self-hosted fonts (`Bricolage Grotesque`, `Onest`, `JetBrains Mono`).
 - **Unified Color System:** Both Desktop (`globals.css`) and Android (`Theme.kt`) share the **Paper & Emerald** palette (`#F6F4EF` / `#0A7D5C` light; `#12161A` / `#181E23` / `#4ADEA8` dark; WCAG AA muted text `#566169` / `#9EA9B2`; theme-aware Android logo tile). Keep animations restrained and purposeful (e.g., syncing spinner/progress bar).
