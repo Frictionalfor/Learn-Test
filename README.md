@@ -9,14 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/app-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/app-ci.yml/badge.svg" alt="Application CI" /></a>
-  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/android-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/android-ci.yml/badge.svg" alt="Android CI" /></a>
-  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/website-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/website-ci.yml/badge.svg" alt="Website CI" /></a>
-  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/security-scan.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/security-scan.yml/badge.svg" alt="Security Scan" /></a>
-  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/sync-and-export-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/sync-and-export-ci.yml/badge.svg" alt="Sync & Export CI" /></a>
-  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/theme-contrast-ci.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/theme-contrast-ci.yml/badge.svg" alt="Theme Parity CI" /></a>
-  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/docs-links.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/docs-links.yml/badge.svg" alt="Docs & Links CI" /></a>
-  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/dependency-audit.yml"><img src="https://github.com/Frictionalfor/Learn-Test/actions/workflows/dependency-audit.yml/badge.svg" alt="Dependency Hygiene" /></a>
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/app-ci.yml"><code>Application CI</code></a> ·
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/android-ci.yml"><code>Android CI</code></a> ·
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/website-ci.yml"><code>Website CI</code></a> ·
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/security-scan.yml"><code>Security Scan</code></a><br />
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/sync-and-export-ci.yml"><code>Sync &amp; Export CI</code></a> ·
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/theme-contrast-ci.yml"><code>Theme Parity CI</code></a> ·
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/docs-links.yml"><code>Docs &amp; Links CI</code></a> ·
+  <a href="https://github.com/Frictionalfor/Learn-Test/actions/workflows/dependency-audit.yml"><code>Dependency Hygiene</code></a>
 </p>
 
 ---
