@@ -27,4 +27,20 @@ describe('release v26.0.1 parity', () => {
     expect(yml).toContain('LearnAndTest-Setup-${version}-x64.exe')
     expect(yml).toContain('LearnAndTest-${version}-${arch}.dmg')
   })
+
+  it('links all platform installers and APK from website/index.html', () => {
+    const html = read('website/index.html')
+    const base = 'https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1'
+    for (const file of [
+      'LearnAndTest-26.0.1-x64.AppImage',
+      'LearnAndTest-26.0.1-amd64.deb',
+      'LearnAndTest-Setup-26.0.1-x64.exe',
+      'LearnAndTest-26.0.1-arm64.dmg',
+      'LearnAndTest-26.0.1-x64.dmg',
+      'LearnAndTest-26.0.1-android.apk',
+      'SHA256SUMS.txt'
+    ]) {
+      expect(html).toContain(`${base}/${file}`)
+    }
+  })
 })
