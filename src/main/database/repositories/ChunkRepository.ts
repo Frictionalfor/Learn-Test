@@ -77,13 +77,18 @@ export class ChunkRepository {
     sourceIds?: string[]
   ): DocumentChunk[] {
     let sql = `
-      SELECT id, document_id as documentId, source_id as sourceId,
-             workspace_id as workspaceId, chunk_index as chunkIndex,
-             content, page_number as pageNumber, section,
-             start_offset as startOffset, end_offset as endOffset,
-             created_at as createdAt
-      FROM document_chunks
-      WHERE workspace_id = ?
+      WITH ranked_chunks AS (
+        SELECT id, document_id as documentId, source_id as sourceId,
+               workspace_id as workspaceId, chunk_index as chunkIndex,
+               content, page_number as pageNumber, section,
+               start_offset as startOffset, end_offset as endOffset,
+               created_at as createdAt,
+               ROW_NUMBER() OVER (
+                 PARTITION BY source_id
+                 ORDER BY chunk_index ASC
+               ) as sourceChunkRank
+        FROM document_chunks
+        WHERE workspace_id = ?
     `
     const params: (string | number)[] = [workspaceId]
 
@@ -93,7 +98,14 @@ export class ChunkRepository {
       params.push(...sourceIds)
     }
 
-    sql += ' ORDER BY created_at DESC, chunk_index ASC LIMIT ?'
+    sql += `
+      )
+      SELECT id, documentId, sourceId, workspaceId, chunkIndex,
+             content, pageNumber, section, startOffset, endOffset, createdAt
+      FROM ranked_chunks
+      ORDER BY sourceChunkRank ASC, createdAt DESC, chunkIndex ASC
+      LIMIT ?
+    `
     params.push(limit)
 
     return this.db.prepare(sql).all(...params) as DocumentChunk[]
