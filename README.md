@@ -36,6 +36,18 @@
 
 ---
 
+## Download v26.0.1
+
+| Platform | Download | Notes |
+| :--- | :--- | :--- |
+| **Linux (x64)** | [AppImage](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-x64.AppImage) · [.deb](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-amd64.deb) | Use `--appimage-extract-and-run` if `libfuse2` is absent |
+| **Windows (x64)** | [NSIS Setup .exe](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-Setup-26.0.1-x64.exe) | Native `windows-2022` build |
+| **macOS** | [Apple Silicon (.dmg)](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-arm64.dmg) · [Intel (.dmg)](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-x64.dmg) | Native `arm64` and `x64` DMGs |
+| **Android (API 26–35)** | [LearnAndTest-26.0.1-android.apk](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-android.apk) | HTTPS API-key-only companion app |
+| **Checksums** | [SHA256SUMS.txt](https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/SHA256SUMS.txt) | [All release notes & assets](https://github.com/Frictionalfor/Learn-Test/releases/tag/v26.0.1) |
+
+---
+
 ## Platforms
 
 | Platform | Stack | AI Providers | Storage |
@@ -118,22 +130,23 @@ Open <http://127.0.0.1:4173> (landing page) or <http://127.0.0.1:4173/docs.html>
 Pre-built binaries are not committed to git. Native installers are packaged via GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)) on `v*` tags or manual `workflow_dispatch`:
 
 - **Linux (`ubuntu-latest`):** `.AppImage` & `.deb` (`pnpm package:linux`)
-- **Windows (`windows-latest`):** NSIS `.exe` (`pnpm package:win`)
+- **Windows (`windows-2022`):** NSIS `.exe` (`pnpm package:win`)
 - **macOS (`macos-latest`):** `.dmg` (`pnpm package:mac`)
 
 *(Because `better-sqlite3` compiles a native addon per OS and macOS `.dmg` requires macOS tooling, build each installer on its native OS or via the `release.yml` matrix.)*
 
 | Workflow | Purpose |
 | :--- | :--- |
-| [`app-ci.yml`](.github/workflows/app-ci.yml) | Desktop typecheck, Vitest (`14` files / `70` tests), build, and Playwright Electron E2E |
-| [`android-ci.yml`](.github/workflows/android-ci.yml) | Android JDK 21 JUnit unit tests (`9` tests) and debug APK build |
+| [`app-ci.yml`](.github/workflows/app-ci.yml) | Desktop typecheck, Vitest (`18` files / `84` tests), build, and Playwright Electron E2E |
+| [`android-ci.yml`](.github/workflows/android-ci.yml) | Android JDK 21 JUnit unit tests (`15` tests) and debug APK build |
 | [`website-ci.yml`](.github/workflows/website-ci.yml) | Static file, SVG/PNG/MP4 header, JS syntax, link integrity, secret scan, and HTTP checks |
-| [`release.yml`](.github/workflows/release.yml) | Native 3-OS installer matrix + GitHub Release publishing on `v*` tags |
+| [`release.yml`](.github/workflows/release.yml) | Native 3-OS installer matrix + Android APK + `SHA256SUMS.txt` on `v*` tags |
 
 ---
 
 ## Documentation
 
+- [CHANGELOG.md](CHANGELOG.md) — release history including `v26.0.1`
 - [Open-Source Docs Portal](website/docs.html) — searchable sidebar docs (preview via `website/` server)
 - [CONTRIBUTING.md](CONTRIBUTING.md) — setup, tests, branch/PR workflow
 - [ARCHITECTURE.md](ARCHITECTURE.md) — desktop, Android, website, and CI layers
