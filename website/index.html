@@ -3,11 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Learn&amp;Test — Your Sources, Supercharged. Local-First AI Study App</title>
+    <title>Learn&amp;Test by Krow — Local-First AI Learning &amp; Assessment Workspace</title>
     <meta
       name="description"
-      content="Learn&Test is a local-first desktop AI workspace for PDFs, Markdown, DOCX, and study notes — with streaming citations, timed exams, 3D flashcards, and offline Ollama or cloud models."
+      content="Learn&Test by Krow is a local-first AI-powered learning and assessment workspace for PDF, Markdown, DOCX, and TXT sources — with citations, SQLite storage, Local-Only privacy mode, SM-2 flashcards, encrypted device sync, and native Desktop & Android apps."
     />
+    <meta name="author" content="Krow" />
+    <link rel="canonical" href="https://learn-test-website.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Learn&amp;Test by Krow" />
+    <meta property="og:title" content="Learn&amp;Test by Krow — Local-First AI Learning &amp; Assessment Workspace" />
+    <meta
+      property="og:description"
+      content="Turn PDFs, Markdown, DOCX, and notes into grounded AI answers with citations, assessments, SM-2 flashcards, focus analytics, and encrypted device sync. Built by Krow."
+    />
+    <meta property="og:url" content="https://learn-test-website.vercel.app/" />
+    <meta property="og:image" content="https://learn-test-website.vercel.app/assets/demo-poster.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Learn&amp;Test by Krow — Local-First AI Learning &amp; Assessment Workspace" />
+    <meta
+      name="twitter:description"
+      content="Local-first AI learning and assessment workspace with document citations, SQLite storage, SM-2 flashcards, encrypted sync, and native Desktop & Android apps."
+    />
+    <meta name="twitter:image" content="https://learn-test-website.vercel.app/assets/demo-poster.png" />
     <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
     <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
@@ -108,7 +126,7 @@
                 <path d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10z" />
               </svg>
             </span>
-            <span>Local-first AI workstation · v1.0.0</span>
+            <span>Local-first AI workspace · v1.0.0 · <a class="hero-krow-link" href="https://krow-mocha.vercel.app/" target="_blank" rel="noopener noreferrer">A Krow product</a></span>
           </div>
 
           <h1 class="hero-title">
@@ -117,7 +135,7 @@
           </h1>
 
           <p class="hero-lead">
-            A cross-platform desktop app that turns PDFs, Markdown, DOCX, and lecture notes into grounded answers with clickable citations, timed exams, and spaced-repetition flashcards — offline with Ollama or LM Studio, or with your own cloud keys.
+            A local-first AI-powered learning and assessment workspace that turns PDF, Markdown, DOCX, and TXT sources into cited answers, AI-generated assessments, SM-2 flashcards, and exported study notes — with SQLite storage, Local-Only privacy mode, focus timer analytics, and encrypted device sync. Run offline with Ollama or LM Studio on desktop, or with your own HTTPS API keys on desktop and Android.
           </p>
 
           <div class="hero-ctas">
@@ -566,7 +584,7 @@
           <div class="section-head center">
             <h2>Everything you need to actually learn your material</h2>
             <p>
-              A real cross-platform desktop workstation — not a thin cloud chat wrapper.
+              A local-first workspace with native Desktop (Linux, Windows, macOS) and Android companion apps — not a thin cloud chat wrapper.
             </p>
           </div>
 
@@ -633,12 +651,12 @@
               </div>
               <div class="bento-pills" aria-hidden="true">
                 <span>SM-2 Flashcards</span>
-                <span>Safe Markdown Notes</span>
+                <span>Notes &amp; PDF/DOCX/TXT Export</span>
                 <span>Hybrid Embeddings</span>
-                <span>Pomodoro Timer</span>
-                <span>JSON &amp; MD Export</span>
+                <span>Focus Timer &amp; Analytics</span>
+                <span>Encrypted Device Sync</span>
                 <span>Global Search</span>
-                <span>Study Analytics</span>
+                <span>Local-Only Privacy</span>
               </div>
             </article>
           </div>
@@ -776,7 +794,7 @@
               </div>
               <h3>Android</h3>
               <p class="dl-artifact">app-debug.apk (Keystore vault)</p>
-              <p class="dl-desc">Kotlin + Jetpack Compose companion with PDF/DOCX/TXT export and QR + OTP LAN sync.</p>
+              <p class="dl-desc">Kotlin + Jetpack Compose companion with HTTPS API-key providers (Keystore vault), PDF/DOCX/TXT export, and QR + OTP LAN sync. Local Ollama/LM Studio runtimes are Desktop-only.</p>
               <div class="dl-cmd">
                 <pre><code id="cmd-android">cd android && ./gradlew assembleDebug</code></pre>
                 <button type="button" class="copy-btn" data-copy="cmd-android">Copy</button>
@@ -872,7 +890,8 @@ ollama pull nomic-embed-text   # optional: enables hybrid vector reranking</code
               </span>
               <span class="brand-name">Learn&amp;Test</span>
             </a>
-            <p>Local-first desktop learning and assessment workspace. Zero telemetry, verifiable citations, sandboxed Electron security.</p>
+            <p>Local-first AI learning and assessment workspace. Zero telemetry, verifiable citations, sandboxed Electron security, and encrypted device sync.</p>
+            <p class="footer-byline">Built by <a href="https://krow-mocha.vercel.app/" target="_blank" rel="noopener noreferrer">Krow</a></p>
           </div>
 
           <div class="footer-links">
@@ -892,7 +911,14 @@ ollama pull nomic-embed-text   # optional: enables hybrid vector reranking</code
                 <li><a href="docs.html#desktop-quickstart">Desktop Quick Start</a></li>
                 <li><a href="docs.html#android-app">Android App</a></li>
                 <li><a href="docs.html#security">Security Model</a></li>
-                <li><a href="https://github.com/Frictionalfor/Learn-Test">GitHub</a></li>
+                <li><a href="https://github.com/Frictionalfor/Learn-Test" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Krow</h4>
+              <ul>
+                <li><a href="https://krow-mocha.vercel.app/" target="_blank" rel="noopener noreferrer">Krow Website</a></li>
+                <li><a href="https://github.com/krowft/" target="_blank" rel="noopener noreferrer">Krow GitHub</a></li>
               </ul>
             </div>
           </div>
@@ -901,7 +927,7 @@ ollama pull nomic-embed-text   # optional: enables hybrid vector reranking</code
         <div class="footer-watermark" aria-hidden="true">Learn&amp;Test</div>
 
         <div class="footer-bottom">
-          <span>Learn&amp;Test v1.0.0 · Node 18+ · pnpm 10+ · SQLite FTS5</span>
+          <span>Learn&amp;Test by <a href="https://krow-mocha.vercel.app/" target="_blank" rel="noopener noreferrer">Krow</a> · v1.0.0 · SQLite FTS5</span>
           <span>Studio preview uses synthetic sample data</span>
         </div>
       </div>
