@@ -42,9 +42,12 @@ jobs:
             const path = require("path");
             const required = [
               "website/index.html",
+              "website/docs.html",
               "website/styles.css",
+              "website/docs.css",
               "website/fonts.css",
               "website/app.js",
+              "website/docs.js",
               "website/README.md",
               "website/assets/logo.svg",
               "website/assets/favicon.png",
@@ -80,7 +83,9 @@ jobs:
           '
 
       - name: Check JavaScript syntax
-        run: node --check website/app.js
+        run: |
+          node --check website/app.js
+          node --check website/docs.js
 
       - name: Verify local HTML and CSS asset references
         run: |
@@ -88,15 +93,19 @@ jobs:
             const fs = require("fs");
             const path = require("path");
             const siteDir = path.resolve("website");
-            const html = fs.readFileSync(path.join(siteDir, "index.html"), "utf8");
-            const refs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]);
-            for (const ref of refs) {
-              if (/^(https?:|mailto:|data:|#)/.test(ref)) continue;
-              const clean = ref.split("#")[0].split("?")[0];
-              if (!clean) continue;
-              const resolved = path.resolve(siteDir, clean);
-              if (!fs.existsSync(resolved)) {
-                throw new Error("Broken HTML reference in website/index.html: " + ref);
+            let totalRefs = 0;
+            for (const page of ["index.html", "docs.html"]) {
+              const html = fs.readFileSync(path.join(siteDir, page), "utf8");
+              const refs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]);
+              for (const ref of refs) {
+                if (/^(https?:|mailto:|data:|#)/.test(ref)) continue;
+                const clean = ref.split("#")[0].split("?")[0];
+                if (!clean) continue;
+                const resolved = path.resolve(siteDir, clean);
+                if (!fs.existsSync(resolved)) {
+                  throw new Error("Broken HTML reference in website/" + page + ": " + ref);
+                }
+                totalRefs++;
               }
             }
             const fontsCss = fs.readFileSync(path.join(siteDir, "fonts.css"), "utf8");
@@ -111,7 +120,7 @@ jobs:
                 throw new Error("Missing font asset referenced in website/fonts.css: " + ref);
               }
             }
-            console.log("Verified " + refs.length + " HTML refs and " + fontRefs.length + " font refs.");
+            console.log("Verified " + totalRefs + " HTML refs and " + fontRefs.length + " font refs.");
           '
 
       - name: Scan website directory for accidental secrets
@@ -141,9 +150,12 @@ jobs:
             echo "OK $url ($expected_type)"
           }
           check_url "http://127.0.0.1:4173/" "text/html"
+          check_url "http://127.0.0.1:4173/docs.html" "text/html"
           check_url "http://127.0.0.1:4173/styles.css" "text/css"
+          check_url "http://127.0.0.1:4173/docs.css" "text/css"
           check_url "http://127.0.0.1:4173/fonts.css" "text/css"
           check_url "http://127.0.0.1:4173/app.js" "javascript"
+          check_url "http://127.0.0.1:4173/docs.js" "javascript"
           check_url "http://127.0.0.1:4173/assets/logo.svg" "image/svg+xml"
           check_url "http://127.0.0.1:4173/assets/favicon.png" "image/png"
           check_url "http://127.0.0.1:4173/assets/apple-touch-icon.png" "image/png"
