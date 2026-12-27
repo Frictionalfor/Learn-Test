@@ -35,6 +35,32 @@ export function isAllowedReleaseUrl(url: string): boolean {
   }
 }
 
+
+export interface ReleaseAsset {
+  name?: string
+  browser_download_url?: string
+}
+
+export function selectDesktopAssetUrl(
+  assets: ReleaseAsset[] | undefined,
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch
+): string | null {
+  if (!Array.isArray(assets) || assets.length === 0) return null
+  const match = assets.find((asset) => {
+    const name = (asset.name ?? '').toLowerCase()
+    const url = asset.browser_download_url ?? ''
+    if (!isAllowedReleaseUrl(url)) return false
+    if (platform === 'linux') return name.endsWith('.appimage')
+    if (platform === 'win32') return name.endsWith('.exe')
+    if (platform === 'darwin') {
+      return name.endsWith('.dmg') && (name.includes(arch) || !name.includes('x64') && !name.includes('arm64'))
+    }
+    return false
+  })
+  return match?.browser_download_url ?? null
+}
+
 export class UpdateService {
   private lastResult: AppUpdateInfo | null = null
 
@@ -93,6 +119,7 @@ export class UpdateService {
         body?: string
         draft?: boolean
         prerelease?: boolean
+        assets?: ReleaseAsset[]
       }
 
       if (data.draft || data.prerelease || typeof data.tag_name !== 'string') {
@@ -102,10 +129,12 @@ export class UpdateService {
 
       const latestVersion = data.tag_name.trim().replace(/^v/i, '')
       const updateAvailable = isNewerVersion(this.currentVersion, latestVersion)
+      const assetUrl = selectDesktopAssetUrl(data.assets)
       const releaseUrl =
-        typeof data.html_url === 'string' && isAllowedReleaseUrl(data.html_url)
+        assetUrl ??
+        (typeof data.html_url === 'string' && isAllowedReleaseUrl(data.html_url)
           ? data.html_url
-          : `${ALLOWED_RELEASE_PREFIX}releases`
+          : `${ALLOWED_RELEASE_PREFIX}releases`)
       const dismissed =
         !ignoreDismissed && this.getDismissedVersion() === latestVersion
       const releaseNotes =

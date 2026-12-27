@@ -71,4 +71,30 @@ describe('UpdateService', () => {
     const offline = await offlineService.checkForUpdates()
     expect(offline.updateAvailable).toBe(false)
   })
+
+  it('selects matching platform installer asset and rejects untrusted hosts', () => {
+    const assets = [
+      {
+        name: 'LearnAndTest-26.0.1-x64.AppImage',
+        browser_download_url: 'https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-x64.AppImage'
+      },
+      {
+        name: 'LearnAndTest-Setup-26.0.1-x64.exe',
+        browser_download_url: 'https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-Setup-26.0.1-x64.exe'
+      },
+      {
+        name: 'LearnAndTest-26.0.1-arm64.dmg',
+        browser_download_url: 'https://evil.example/LearnAndTest-26.0.1-arm64.dmg'
+      }
+    ]
+    expect(selectDesktopAssetUrl(assets, 'linux', 'x64')).toContain('AppImage')
+    expect(selectDesktopAssetUrl(assets, 'win32', 'x64')).toContain('.exe')
+    expect(selectDesktopAssetUrl(assets, 'darwin', 'arm64')).toBeNull()
+  })
+
+  it('recognizes v26.0.1 as newer than 1.0.0 and equal to 26.0.1', () => {
+    expect(isNewerVersion('1.0.0', 'v26.0.1')).toBe(true)
+    expect(isNewerVersion('26.0.1', 'v26.0.1')).toBe(false)
+    expect(isNewerVersion('26.0.1', '26.0.2')).toBe(true)
+  })
 })
