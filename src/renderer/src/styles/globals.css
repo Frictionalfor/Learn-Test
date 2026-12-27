@@ -2,16 +2,16 @@
 
 @layer base {
   :root {
-    /* Original Light Palette (Parchment & Warm Editorial) with Obsidian-smooth flat texture */
+    /* Light Theme (Parchment & Warm Architectural Editorial) */
     --canvas: #f6f5f0;
     --canvas-subtle: #eceae2;
     --surface: #ffffff;
     --surface-raised: #faf9f6;
-    --surface-hover: #eae8df;
+    --surface-hover: #e8e6dc;
 
-    --border-subtle: rgba(0, 0, 0, 0.06);
-    --border-default: rgba(0, 0, 0, 0.11);
-    --border-strong: rgba(0, 0, 0, 0.2);
+    --border-subtle: rgba(0, 0, 0, 0.07);
+    --border-default: rgba(0, 0, 0, 0.13);
+    --border-strong: rgba(0, 0, 0, 0.24);
 
     --text-primary: #18191c;
     --text-secondary: #525866;
@@ -20,7 +20,7 @@
 
     --accent: #2563eb;
     --accent-hover: #1d4ed8;
-    --accent-subtle: rgba(37, 99, 235, 0.09);
+    --accent-subtle: rgba(37, 99, 235, 0.08);
 
     --color-local: #059669;
     --color-cloud: #2563eb;
@@ -28,22 +28,22 @@
     --color-success: #16a34a;
     --color-warning: #d97706;
 
-    --shadow-tactile: 0 1px 2px rgba(0, 0, 0, 0.04);
-    --shadow-subtle: 0 2px 6px rgba(0, 0, 0, 0.05);
-    --shadow-dialog: 0 18px 44px -8px rgba(0, 0, 0, 0.14), 0 4px 12px -2px rgba(0, 0, 0, 0.06);
+    --shadow-tactile: 0 1px 2px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --shadow-subtle: 0 2px 4px rgba(0, 0, 0, 0.05);
+    --shadow-dialog: 0 12px 32px -4px rgba(0, 0, 0, 0.12), 0 4px 12px -2px rgba(0, 0, 0, 0.08);
   }
 
   .dark {
-    /* Original Dark Palette (Deep Slate & Tungsten) with Obsidian-smooth flat texture */
+    /* Dark Theme (Deep Obsidian, Tungsten & Graphite) */
     --canvas: #0b0d11;
     --canvas-subtle: #11141a;
     --surface: #161a22;
     --surface-raised: #1c212b;
     --surface-hover: #242b37;
 
-    --border-subtle: rgba(255, 255, 255, 0.06);
-    --border-default: rgba(255, 255, 255, 0.11);
-    --border-strong: rgba(255, 255, 255, 0.19);
+    --border-subtle: rgba(255, 255, 255, 0.07);
+    --border-default: rgba(255, 255, 255, 0.12);
+    --border-strong: rgba(255, 255, 255, 0.22);
 
     --text-primary: #e8ecf2;
     --text-secondary: #9aa4b2;
@@ -52,7 +52,7 @@
 
     --accent: #3b82f6;
     --accent-hover: #2563eb;
-    --accent-subtle: rgba(59, 130, 246, 0.14);
+    --accent-subtle: rgba(59, 130, 246, 0.12);
 
     --color-local: #10b981;
     --color-cloud: #60a5fa;
@@ -60,9 +60,9 @@
     --color-success: #22c55e;
     --color-warning: #f59e0b;
 
-    --shadow-tactile: 0 1px 2px rgba(0, 0, 0, 0.45);
-    --shadow-subtle: 0 2px 6px rgba(0, 0, 0, 0.38);
-    --shadow-dialog: 0 20px 50px -8px rgba(0, 0, 0, 0.68), 0 6px 18px -4px rgba(0, 0, 0, 0.48);
+    --shadow-tactile: 0 1px 2px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --shadow-subtle: 0 2px 5px rgba(0, 0, 0, 0.45);
+    --shadow-dialog: 0 16px 40px -4px rgba(0, 0, 0, 0.7), 0 6px 16px -2px rgba(0, 0, 0, 0.5);
   }
 
   body {

@@ -16,7 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Original Paper & Emerald palette paired with Obsidian-smooth flat hairline geometry.
+ * Calm Paper & Emerald palette grounded in Learn&Test's approved Flashcard Stack logo.
+ * Light mode matches reading/studying on paper; dark mode uses low-glare slate ink.
  */
 object BrandColors {
     val Emerald = Color(0xFF0A7D5C)
