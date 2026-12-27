@@ -1,0 +1,135 @@
+name: Website CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - '.github/workflows/website-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - '.github/workflows/website-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Static Site & Assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify required files and video signature
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const required = [
+              "website/index.html",
+              "website/styles.css",
+              "website/fonts.css",
+              "website/app.js",
+              "website/README.md",
+              "website/assets/demo.mp4",
+              "website/assets/demo-poster.png"
+            ];
+            for (const f of required) {
+              if (!fs.existsSync(f) || fs.statSync(f).size === 0) {
+                throw new Error("Missing or empty required file: " + f);
+              }
+            }
+            const mp4 = fs.readFileSync("website/assets/demo.mp4");
+            if (mp4.subarray(4, 8).toString("ascii") !== "ftyp") {
+              throw new Error("website/assets/demo.mp4 is missing valid MP4 ftyp header");
+            }
+            const png = fs.readFileSync("website/assets/demo-poster.png");
+            const pngSig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+            if (!png.subarray(0, 8).equals(pngSig)) {
+              throw new Error("website/assets/demo-poster.png is missing valid PNG signature");
+            }
+            console.log("All required files, MP4 header, and PNG signature verified.");
+          '
+
+      - name: Check JavaScript syntax
+        run: node --check website/app.js
+
+      - name: Verify local HTML and CSS asset references
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const siteDir = path.resolve("website");
+            const html = fs.readFileSync(path.join(siteDir, "index.html"), "utf8");
+            const refs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]);
+            for (const ref of refs) {
+              if (/^(https?:|mailto:|data:|#)/.test(ref)) continue;
+              const clean = ref.split("#")[0].split("?")[0];
+              if (!clean) continue;
+              const resolved = path.resolve(siteDir, clean);
+              if (!fs.existsSync(resolved)) {
+                throw new Error("Broken HTML reference in website/index.html: " + ref);
+              }
+            }
+            const fontsCss = fs.readFileSync(path.join(siteDir, "fonts.css"), "utf8");
+            const fontRefs = [...fontsCss.matchAll(/url\(["'\'']?([^"'\'')]+)["'\'']?\)/g)].map(m => m[1]);
+            if (fontRefs.length === 0) {
+              throw new Error("No font URLs found in website/fonts.css");
+            }
+            for (const ref of fontRefs) {
+              if (/^(https?:|data:)/.test(ref)) continue;
+              const resolved = path.resolve(siteDir, ref);
+              if (!fs.existsSync(resolved)) {
+                throw new Error("Missing font asset referenced in website/fonts.css: " + ref);
+              }
+            }
+            console.log("Verified " + refs.length + " HTML refs and " + fontRefs.length + " font refs.");
+          '
+
+      - name: Scan website directory for accidental secrets
+        run: |
+          if grep -rnE '(sk-[A-Za-z0-9_\-]{20,}|AIza[0-9A-Za-z_\-]{20,}|AQ\.[A-Za-z0-9._\-]{20,})' website/ --exclude-dir=fonts --exclude='*.mp4' --exclude='*.png'; then
+            echo "Potential secret detected in website/"
+            exit 1
+          fi
+          echo "No secrets detected in website/."
+
+      - name: Smoke test HTTP serving
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory website >/tmp/site-ci.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 0.25
+          done
+          check_url() {
+            local url="$1"
+            local expected_type="$2"
+            local headers
+            headers=$(curl -sSI "$url")
+            echo "$headers" | grep -q "200 OK" || { echo "Non-200 for $url"; echo "$headers"; exit 1; }
+            echo "$headers" | grep -iq "Content-type:.*$expected_type" || { echo "Unexpected content-type for $url"; echo "$headers"; exit 1; }
+            echo "OK $url ($expected_type)"
+          }
+          check_url "http://127.0.0.1:4173/" "text/html"
+          check_url "http://127.0.0.1:4173/styles.css" "text/css"
+          check_url "http://127.0.0.1:4173/fonts.css" "text/css"
+          check_url "http://127.0.0.1:4173/app.js" "javascript"
+          check_url "http://127.0.0.1:4173/assets/demo.mp4" "video/mp4"
+          check_url "http://127.0.0.1:4173/assets/demo-poster.png" "image/png"
