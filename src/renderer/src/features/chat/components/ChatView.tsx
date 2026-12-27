@@ -23,6 +23,7 @@ import { useModelStore } from '../../../core/modelStore'
 import { useSourceStore } from '../../sources/store/sourceStore'
 import type { MessageCitation } from '@shared/types/chat'
 import { Prose } from '../../../common/Prose'
+import { TroubleshootingView } from './TroubleshootingView'
 
 export const ChatView: React.FC = () => {
   const { activeWorkspace } = useWorkspaceStore()
@@ -48,6 +49,7 @@ export const ChatView: React.FC = () => {
   const [filterQuery, setFilterQuery] = useState('')
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null)
   const [isModelDropdownOpen, setIsModelDropdownOpen] = useState(false)
+  const [activeMode, setActiveMode] = useState<'chat' | 'troubleshooting'>('chat')
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -108,6 +110,33 @@ export const ChatView: React.FC = () => {
   )
 
   return (
+    <div className="h-full flex flex-col overflow-hidden bg-[var(--canvas)]">
+      <div role="tablist" aria-label="Chat tools" className="flex h-11 shrink-0 items-center gap-1 border-b border-[var(--border-subtle)] bg-[var(--surface)] px-4">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeMode === 'chat'}
+          onClick={() => setActiveMode('chat')}
+          className={`rounded-md px-3 py-1.5 text-xs ${activeMode === 'chat' ? 'bg-[var(--surface-raised)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'}`}
+        >
+          Chat
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeMode === 'troubleshooting'}
+          onClick={() => setActiveMode('troubleshooting')}
+          className={`rounded-md px-3 py-1.5 text-xs ${activeMode === 'troubleshooting' ? 'bg-[var(--surface-raised)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'}`}
+        >
+          Troubleshoot
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-hidden">
+        {activeMode === 'troubleshooting' ? (
+          activeWorkspace
+            ? <TroubleshootingView workspaceId={activeWorkspace.id} />
+            : <div className="p-8 text-sm text-[var(--text-secondary)]">Select a workspace to begin an investigation.</div>
+        ) : (
     <div className="h-full flex overflow-hidden select-none bg-[var(--canvas)]">
       {/* Dialogue Catalog Sidebar */}
       <div className="w-68 border-r border-[var(--border-subtle)] bg-[var(--surface)] flex flex-col shrink-0">
@@ -510,6 +539,9 @@ export const ChatView: React.FC = () => {
           </div>
         </div>
       )}
+    </div>
+        )}
+      </div>
     </div>
   )
 }
