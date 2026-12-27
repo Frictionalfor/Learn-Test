@@ -19,6 +19,12 @@ import type {
 } from '@shared/types/flashcard'
 import type { CreateNoteDTO, UpdateNoteDTO } from '@shared/types/note'
 import type { SummaryRequest, ExplainRequest } from '@shared/types/learning'
+import type {
+  AnalyzeTroubleshootingCaseDTO,
+  CreateTroubleshootingCaseDTO,
+  UpdateTroubleshootingCaseDTO
+} from '@shared/types/troubleshooting'
+import type { NoteExportFormat, SyncMode } from '@shared/types/sync'
 
 const api: LearnTestAPI = {
   workspace: {
@@ -94,6 +100,18 @@ const api: LearnTestAPI = {
     },
     stopStream: (requestId: string) => ipcRenderer.invoke('chat:stopStream', requestId)
   },
+  troubleshooting: {
+    list: (workspaceId: string) =>
+      ipcRenderer.invoke('troubleshooting:list', workspaceId),
+    create: (dto: CreateTroubleshootingCaseDTO) =>
+      ipcRenderer.invoke('troubleshooting:create', dto),
+    analyze: (id: string, dto: AnalyzeTroubleshootingCaseDTO) =>
+      ipcRenderer.invoke('troubleshooting:analyze', id, dto),
+    update: (id: string, workspaceId: string, dto: UpdateTroubleshootingCaseDTO) =>
+      ipcRenderer.invoke('troubleshooting:update', id, workspaceId, dto),
+    delete: (id: string, workspaceId: string) =>
+      ipcRenderer.invoke('troubleshooting:delete', id, workspaceId)
+  },
   tests: {
     list: (workspaceId: string) => ipcRenderer.invoke('tests:list', workspaceId),
     get: (testId: string) => ipcRenderer.invoke('tests:get', testId),
@@ -137,7 +155,24 @@ const api: LearnTestAPI = {
     exportWorkspace: (workspaceId: string) =>
       ipcRenderer.invoke('export:exportWorkspace', workspaceId),
     exportNotesMarkdown: (workspaceId: string) =>
-      ipcRenderer.invoke('export:exportNotesMarkdown', workspaceId)
+      ipcRenderer.invoke('export:exportNotesMarkdown', workspaceId),
+    exportNote: (noteId: string, format: NoteExportFormat) =>
+      ipcRenderer.invoke('export:exportNote', noteId, format),
+    exportAllNotes: (workspaceId: string, format: NoteExportFormat) =>
+      ipcRenderer.invoke('export:exportAllNotes', workspaceId, format)
+  },
+  sync: {
+    getStatus: () => ipcRenderer.invoke('sync:getStatus'),
+    setMode: (mode: SyncMode) => ipcRenderer.invoke('sync:setMode', mode),
+    startPairing: () => ipcRenderer.invoke('sync:startPairing'),
+    pairWithPeer: (pairingUri: string, otp: string, workspaceId: string) =>
+      ipcRenderer.invoke('sync:pairWithPeer', pairingUri, otp, workspaceId),
+    syncNow: (peerId: string, workspaceId: string) =>
+      ipcRenderer.invoke('sync:syncNow', peerId, workspaceId),
+    approvePending: (requestId: string, workspaceId: string) =>
+      ipcRenderer.invoke('sync:approvePending', requestId, workspaceId),
+    rejectPending: (requestId: string) => ipcRenderer.invoke('sync:rejectPending', requestId),
+    removePeer: (peerId: string) => ipcRenderer.invoke('sync:removePeer', peerId)
   },
   system: {
     getAppInfo: () => ipcRenderer.invoke('system:getAppInfo')

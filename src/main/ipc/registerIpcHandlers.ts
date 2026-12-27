@@ -5,11 +5,14 @@ import type { ChatService } from '../services/ChatService'
 import type { TestService } from '../services/TestService'
 import type { FlashcardService } from '../services/FlashcardService'
 import type { NoteService } from '../services/NoteService'
+import type { TroubleshootingService } from '../services/TroubleshootingService'
 import type { AIService } from '../services/AIService'
 import type { LearningToolsService } from '../services/LearningToolsService'
 import type { AnalyticsService } from '../services/AnalyticsService'
 import type { SearchService } from '../services/SearchService'
 import type { ExportService } from '../services/ExportService'
+import type { SyncService } from '../services/SyncService'
+import fs from 'fs'
 import {
   idSchema,
   optionalIdSchema,
@@ -30,7 +33,15 @@ import {
   createNoteSchema,
   updateNoteSchema,
   summaryRequestSchema,
-  explainRequestSchema
+  explainRequestSchema,
+  createTroubleshootingCaseSchema,
+  analyzeTroubleshootingCaseSchema,
+  updateTroubleshootingCaseSchema,
+  noteExportFormatSchema,
+  syncModeSchema,
+  syncPairWithPeerSchema,
+  syncNowSchema,
+  syncApproveSchema
 } from '@shared/schemas'
 import path from 'path'
 import type { FileImportAuthorization } from '../security/fileImportAuthorization'
@@ -43,11 +54,13 @@ export interface AppServices {
   test: TestService
   flashcard: FlashcardService
   note: NoteService
+  troubleshooting: TroubleshootingService
   ai: AIService
   learning: LearningToolsService
   analytics: AnalyticsService
   search: SearchService
   export: ExportService
+  sync: SyncService
 }
 
 // Active streams map to allow true network abort
@@ -257,6 +270,45 @@ export function registerIpcHandlers(
     return true
   })
 
+  // --- Troubleshooting Handlers ---
+  ipcMain.handle('troubleshooting:list', async (_event, workspaceId: unknown) => {
+    const validWorkspaceId = validateInput(idSchema, workspaceId)
+    return services.troubleshooting.list(validWorkspaceId)
+  })
+
+  ipcMain.handle('troubleshooting:create', async (_event, dto: unknown) => {
+    const validDto = validateInput(createTroubleshootingCaseSchema, dto)
+    return services.troubleshooting.create(validDto)
+  })
+
+  ipcMain.handle(
+    'troubleshooting:analyze',
+    async (_event, id: unknown, dto: unknown) => {
+      const validId = validateInput(idSchema, id)
+      const validDto = validateInput(analyzeTroubleshootingCaseSchema, dto)
+      return services.troubleshooting.analyze(validId, validDto)
+    }
+  )
+
+  ipcMain.handle(
+    'troubleshooting:update',
+    async (_event, id: unknown, workspaceId: unknown, dto: unknown) => {
+      const validId = validateInput(idSchema, id)
+      const validWorkspaceId = validateInput(idSchema, workspaceId)
+      const validDto = validateInput(updateTroubleshootingCaseSchema, dto)
+      return services.troubleshooting.update(validId, validWorkspaceId, validDto)
+    }
+  )
+
+  ipcMain.handle(
+    'troubleshooting:delete',
+    async (_event, id: unknown, workspaceId: unknown) => {
+      const validId = validateInput(idSchema, id)
+      const validWorkspaceId = validateInput(idSchema, workspaceId)
+      return services.troubleshooting.delete(validId, validWorkspaceId)
+    }
+  )
+
   // Streaming message channel
   ipcMain.on('chat:streamMessage', async (event, rawPayload: unknown) => {
     let payload
@@ -435,6 +487,107 @@ export function registerIpcHandlers(
   ipcMain.handle('export:exportNotesMarkdown', async (_event, workspaceId: unknown) => {
     const validId = validateInput(idSchema, workspaceId)
     return services.export.exportNotesMarkdown(validId)
+  })
+
+  ipcMain.handle('export:exportNote', async (_event, noteId: unknown, format: unknown) => {
+    const validId = validateInput(idSchema, noteId)
+    const validFormat = validateInput(noteExportFormatSchema, format)
+    const { buffer, filename } = services.export.exportNoteBuffer(validId, validFormat)
+    const filterName =
+      validFormat === 'pdf'
+        ? 'PDF Document'
+        : validFormat === 'docx'
+          ? 'Word Document'
+          : 'Plain Text'
+    const res = await dialog.showSaveDialog({
+      title: `Export Note as ${validFormat.toUpperCase()}`,
+      defaultPath: filename,
+      filters: [{ name: filterName, extensions: [validFormat] }]
+    })
+    if (res.canceled || !res.filePath) {
+      return { canceled: true, format: validFormat }
+    }
+    fs.writeFileSync(res.filePath, buffer)
+    return {
+      canceled: false,
+      filePath: res.filePath,
+      fileName: path.basename(res.filePath),
+      format: validFormat,
+      sizeBytes: buffer.length
+    }
+  })
+
+  ipcMain.handle('export:exportAllNotes', async (_event, workspaceId: unknown, format: unknown) => {
+    const validId = validateInput(idSchema, workspaceId)
+    const validFormat = validateInput(noteExportFormatSchema, format)
+    const { buffer, filename } = services.export.exportAllNotesBuffer(validId, validFormat)
+    const filterName =
+      validFormat === 'pdf'
+        ? 'PDF Document'
+        : validFormat === 'docx'
+          ? 'Word Document'
+          : 'Plain Text'
+    const res = await dialog.showSaveDialog({
+      title: `Export All Notes as ${validFormat.toUpperCase()}`,
+      defaultPath: filename,
+      filters: [{ name: filterName, extensions: [validFormat] }]
+    })
+    if (res.canceled || !res.filePath) {
+      return { canceled: true, format: validFormat }
+    }
+    fs.writeFileSync(res.filePath, buffer)
+    return {
+      canceled: false,
+      filePath: res.filePath,
+      fileName: path.basename(res.filePath),
+      format: validFormat,
+      sizeBytes: buffer.length
+    }
+  })
+
+  // --- Device Sync Handlers (QR + OTP Encrypted LAN Sync) ---
+  ipcMain.handle('sync:getStatus', async () => {
+    return services.sync.getStatus()
+  })
+
+  ipcMain.handle('sync:setMode', async (_event, mode: unknown) => {
+    const validMode = validateInput(syncModeSchema, mode)
+    return services.sync.setMode(validMode)
+  })
+
+  ipcMain.handle('sync:startPairing', async () => {
+    return services.sync.startPairing()
+  })
+
+  ipcMain.handle(
+    'sync:pairWithPeer',
+    async (_event, pairingUri: unknown, otp: unknown, workspaceId: unknown) => {
+      const valid = validateInput(syncPairWithPeerSchema, { pairingUri, otp, workspaceId })
+      return services.sync.pairWithPeer(valid.pairingUri, valid.otp, valid.workspaceId)
+    }
+  )
+
+  ipcMain.handle('sync:syncNow', async (_event, peerId: unknown, workspaceId: unknown) => {
+    const valid = validateInput(syncNowSchema, { peerId, workspaceId })
+    return services.sync.syncNow(valid.peerId, valid.workspaceId)
+  })
+
+  ipcMain.handle(
+    'sync:approvePending',
+    async (_event, requestId: unknown, workspaceId: unknown) => {
+      const valid = validateInput(syncApproveSchema, { requestId, workspaceId })
+      return services.sync.approvePending(valid.requestId, valid.workspaceId)
+    }
+  )
+
+  ipcMain.handle('sync:rejectPending', async (_event, requestId: unknown) => {
+    const validId = validateInput(idSchema, requestId)
+    return services.sync.rejectPending(validId)
+  })
+
+  ipcMain.handle('sync:removePeer', async (_event, peerId: unknown) => {
+    const validId = validateInput(idSchema, peerId)
+    return services.sync.removePeer(validId)
   })
 
   // --- System Info ---
