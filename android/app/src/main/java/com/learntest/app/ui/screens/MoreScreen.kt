@@ -15,14 +15,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -126,21 +131,19 @@ fun MoreScreen(
             ) {
                 Text("Tools", style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(14.dp))
-                OutlinedTextField(
+                AccessibleInputField(
                     value = globalQuery,
                     onValueChange = onGlobalSearchChange,
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    placeholder = { Text("Search sources, notes, cards, quizzes…", maxLines = 1) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(8.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { contentDescription = "Global search across sources, notes, flashcards, and quizzes" }
+                    placeholder = "Search sources, notes, cards, quizzes…",
+                    a11yLabel = "Search sources, notes, flashcards, and quizzes",
+                    leadingIcon = {
+                        Icon(
+                            Icons.Outlined.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 )
                 if (globalQuery.isNotBlank()) {
                     Spacer(Modifier.height(10.dp))
@@ -523,25 +526,27 @@ fun MoreScreen(
                 }
 
                 // Connect to another device
-                OutlinedTextField(
+                Text(
+                    "Pairing URI",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                AccessibleInputField(
                     value = pairUriInput,
                     onValueChange = { pairUriInput = it },
-                    label = { Text("Pairing URI (learntest-sync://pair?...)") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { contentDescription = "Pairing URI" }
+                    placeholder = "learntest-sync://pair?...",
+                    a11yLabel = "Pairing URI"
                 )
-                OutlinedTextField(
+                Text(
+                    "6-digit OTP",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                AccessibleInputField(
                     value = otpInput,
                     onValueChange = { otpInput = it.filter(Char::isDigit).take(6) },
-                    label = { Text("6-digit OTP") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { contentDescription = "6-digit pairing OTP" }
+                    placeholder = "123456",
+                    a11yLabel = "6-digit pairing OTP"
                 )
                 Button(
                     onClick = {
@@ -591,4 +596,55 @@ fun MoreScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
+}
+
+@Composable
+private fun AccessibleInputField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    a11yLabel: String,
+    leadingIcon: (@Composable () -> Unit)? = null
+) {
+    val shape = RoundedCornerShape(8.dp)
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 52.dp)
+            .heightIn(min = 52.dp)
+            .semantics(mergeDescendants = true) { contentDescription = a11yLabel },
+        decorationBox = { innerTextField ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 52.dp)
+                    .background(MaterialTheme.colorScheme.surface, shape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                    .padding(horizontal = 14.dp, vertical = 14.dp)
+            ) {
+                if (leadingIcon != null) {
+                    leadingIcon()
+                    Spacer(Modifier.width(10.dp))
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    if (value.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    innerTextField()
+                }
+            }
+        }
+    )
 }
