@@ -1334,7 +1334,7 @@ Keep these facts aligned when modifying the repository:
 - **Unified Color System:** Both Desktop (`globals.css`) and Android (`Theme.kt`) share the **Paper & Emerald** palette (`#F6F4EF` / `#0A7D5C` light; `#12161A` / `#181E23` / `#4ADEA8` dark; WCAG AA muted text `#566169` / `#9EA9B2`; theme-aware Android logo tile). Keep animations restrained and purposeful (e.g., syncing spinner/progress bar).
 - **Device Sync (`learntest-sync-v1`):** Cross-platform QR + 6-digit OTP TCP sync using AES-256-GCM, `auto` (*Sync whenever*) and `ask` (*Ask before syncing*) modes, and encrypted peer key storage (`CredentialStorage` / `KeystoreSecretStore`). Never weaken OTP verification or store peer secrets in plaintext SQLite.
 - **Note Exporters:** Keep exports real and spec-compliant (`PDF`, `DOCX`, `TXT`) using `src/main/utils/noteExporters.ts` on Desktop and `NoteExporter.kt` on Android.
-- **Release & CI (`.github/workflows/`):** Native matrix builds run on `ubuntu-latest` (`.AppImage` & `.deb` `x64`), `windows-2022` (NSIS `.exe` `x64` — required for VS C++ tools), and `macos-latest` (`.dmg` `x64` & `arm64`). Never commit binaries, keystores, or real API keys. Do not cut releases/tags unless explicitly requested.
+- **Release & CI (`.github/workflows/`):** Native matrix builds run on `ubuntu-latest` (`.AppImage` & `.deb` `x64`), `windows-2022` (NSIS `.exe` `x64` — required for VS C++ tools), `macos-latest` (`.dmg` `x64` & `arm64`), and Android APK (`build-android` job) with `SHA256SUMS.txt`. Current release version is `26.0.1` (`versionCode = 26001`). Never commit binaries, keystores, or real API keys. Do not cut releases/tags unless explicitly requested.
 
 ---
 
