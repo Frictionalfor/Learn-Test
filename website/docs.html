@@ -371,13 +371,47 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
                 <tr>
                   <td><code>release.yml</code></td>
                   <td><code>ubuntu-latest</code>, <code>windows-2022</code>, <code>macos-latest</code></td>
-                  <td>Native <code>.AppImage</code>/<code>.deb</code> (<code>x64</code>), NSIS <code>.exe</code> (<code>x64</code>), and <code>.dmg</code> (<code>x64</code> &amp; <code>arm64</code>); attaches to GitHub Release on <code>v*</code> tags</td>
+                  <td>Native <code>.AppImage</code>/<code>.deb</code> (<code>x64</code>), NSIS <code>.exe</code> (<code>x64</code>), <code>.dmg</code> (<code>x64</code> &amp; <code>arm64</code>), Android <code>.apk</code>, and <code>SHA256SUMS.txt</code>; attaches to GitHub Release on <code>v*</code> tags</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <div class="docs-note">
-            <strong>Linux AppImage note:</strong> Distros without <code>libfuse2</code> (Ubuntu 24.04+, Arch, Fedora) can run <code>./Learn-and-Test.AppImage --appimage-extract-and-run</code> or install the <code>.deb</code> package.
+            <strong>Linux AppImage note:</strong> Distros without <code>libfuse2</code> (Ubuntu 24.04+, Arch, Fedora) can run <code>./LearnAndTest-26.0.1-x64.AppImage --appimage-extract-and-run</code> or install the <code>.deb</code> package.
+          </div>
+          <h3>Release v26.0.1 Downloads</h3>
+          <div class="docs-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Platform</th>
+                  <th>Installer / Artifact</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Linux (x64)</td>
+                  <td><a href="https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-x64.AppImage">AppImage</a> · <a href="https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-amd64.deb">.deb</a></td>
+                  <td>Portable AppImage or Debian/Ubuntu package</td>
+                </tr>
+                <tr>
+                  <td>Windows (x64)</td>
+                  <td><a href="https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-Setup-26.0.1-x64.exe">NSIS Setup .exe</a></td>
+                  <td>Built on <code>windows-2022</code></td>
+                </tr>
+                <tr>
+                  <td>macOS</td>
+                  <td><a href="https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-arm64.dmg">Apple Silicon (.dmg)</a> · <a href="https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-x64.dmg">Intel (.dmg)</a></td>
+                  <td>Native arm64 and x64 disk images</td>
+                </tr>
+                <tr>
+                  <td>Android (API 26–35)</td>
+                  <td><a href="https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-android.apk">LearnAndTest-26.0.1-android.apk</a></td>
+                  <td>Enable install from unknown sources to sideload</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
           <div class="docs-code">
             <pre><code id="doc-pkg"># Run on the matching native OS
@@ -385,6 +419,12 @@ pnpm package:linux   # AppImage &amp; deb
 pnpm package:win     # NSIS .exe
 pnpm package:mac     # .dmg</code></pre>
             <button type="button" class="copy-btn" data-copy="doc-pkg">Copy</button>
+          </div>
+          <h3>Verify Checksums</h3>
+          <div class="docs-code">
+            <pre><code id="doc-sha">curl -fsSLO https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/SHA256SUMS.txt
+sha256sum -c --ignore-missing SHA256SUMS.txt</code></pre>
+            <button type="button" class="copy-btn" data-copy="doc-sha">Copy</button>
           </div>
         </section>
 
@@ -433,7 +473,7 @@ pnpm package:mac     # .dmg</code></pre>
         <section id="faq" class="docs-section">
           <h2>FAQ</h2>
           <h3>Why are there no pre-built installers checked into git?</h3>
-          <p>Keeping binaries out of git keeps clones fast and lets GitHub Actions (<code>release.yml</code>) build fresh native Linux, Windows, and macOS artifacts cleanly on every <code>v*</code> tag or manual dispatch.</p>
+          <p>Keeping binaries out of git keeps clones fast and lets GitHub Actions (<code>release.yml</code>) build fresh native Linux, Windows, macOS, and Android artifacts cleanly on every <code>v*</code> tag or manual dispatch.</p>
           <h3>Does the Android app support Ollama?</h3>
           <p>No — the Android app is intentionally HTTPS API-key-only (Gemini, OpenAI, Claude, OpenRouter, or custom HTTPS endpoint) with Android Keystore encryption. Use the desktop app for local Ollama and LM Studio runtimes.</p>
           <h3>Where is my data stored?</h3>
@@ -445,6 +485,7 @@ pnpm package:mac     # .dmg</code></pre>
           <span>
             <a href="index.html">Home</a> ·
             <a href="https://github.com/Frictionalfor/Learn-Test" target="_blank" rel="noopener noreferrer">GitHub</a> ·
+            <a href="https://github.com/Frictionalfor/Learn-Test/releases" target="_blank" rel="noopener noreferrer">Releases</a> ·
             <a href="https://github.com/Frictionalfor/Learn-Test/issues" target="_blank" rel="noopener noreferrer">Issues</a> ·
             <a href="https://krow-mocha.vercel.app/" target="_blank" rel="noopener noreferrer">Krow</a> ·
             <a href="https://github.com/krowft/" target="_blank" rel="noopener noreferrer">Krow GitHub</a>
