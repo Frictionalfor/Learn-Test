@@ -38,6 +38,7 @@ import { AnalyticsService } from './services/AnalyticsService'
 import { SearchService } from './services/SearchService'
 import { ExportService } from './services/ExportService'
 import { SyncService } from './services/SyncService'
+import { UpdateService } from './services/UpdateService'
 import { registerIpcHandlers } from './ipc/registerIpcHandlers'
 
 if (process.env.LEARNTEST_USER_DATA_DIR) {
@@ -195,6 +196,7 @@ app.whenReady().then(async () => {
     testRepo
   )
   const syncService = new SyncService(db, settingsRepo, workspaceRepo, credStorage)
+  const updateService = new UpdateService(app.getVersion(), settingsRepo)
 
   // Register Secure IPC Handlers
   registerIpcHandlers({
@@ -210,7 +212,8 @@ app.whenReady().then(async () => {
     analytics: analyticsService,
     search: searchService,
     export: exportService,
-    sync: syncService
+    sync: syncService,
+    updates: updateService
   }, approvedFilePaths)
 
   app.on('before-quit', () => {

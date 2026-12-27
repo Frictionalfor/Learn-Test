@@ -56,6 +56,7 @@ import type {
   SyncPairingSession,
   SyncStatus
 } from './sync'
+import type { AppUpdateInfo } from './update'
 
 export interface FileSelectionResult {
   canceled: boolean
@@ -181,6 +182,9 @@ export interface LearnTestAPI {
   }
   system: {
     getAppInfo: () => Promise<{ version: string; platform: string }>
+    checkForUpdates: (ignoreDismissed?: boolean) => Promise<AppUpdateInfo>
+    dismissUpdate: (version: string) => Promise<void>
+    openReleaseUrl: (url: string) => Promise<boolean>
   }
 }
 

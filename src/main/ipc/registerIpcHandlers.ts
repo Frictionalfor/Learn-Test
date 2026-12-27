@@ -1,4 +1,4 @@
-import { ipcMain, dialog, BrowserWindow } from 'electron'
+import { ipcMain, dialog, BrowserWindow, shell, app } from 'electron'
 import type { WorkspaceService } from '../services/WorkspaceService'
 import type { SourceService } from '../services/SourceService'
 import type { ChatService } from '../services/ChatService'
@@ -12,6 +12,7 @@ import type { AnalyticsService } from '../services/AnalyticsService'
 import type { SearchService } from '../services/SearchService'
 import type { ExportService } from '../services/ExportService'
 import type { SyncService } from '../services/SyncService'
+import { isAllowedReleaseUrl, type UpdateService } from '../services/UpdateService'
 import fs from 'fs'
 import {
   idSchema,
@@ -61,6 +62,7 @@ export interface AppServices {
   search: SearchService
   export: ExportService
   sync: SyncService
+  updates: UpdateService
 }
 
 // Active streams map to allow true network abort
@@ -590,11 +592,29 @@ export function registerIpcHandlers(
     return services.sync.removePeer(validId)
   })
 
-  // --- System Info ---
+  // --- System Info & Update Checker ---
   ipcMain.handle('system:getAppInfo', async () => {
     return {
-      version: '0.1.0',
+      version: app.getVersion(),
       platform: process.platform
     }
+  })
+
+  ipcMain.handle('system:checkForUpdates', async (_event, ignoreDismissed: unknown) => {
+    return services.updates.checkForUpdates(Boolean(ignoreDismissed))
+  })
+
+  ipcMain.handle('system:dismissUpdate', async (_event, version: unknown) => {
+    if (typeof version === 'string' && version.trim().length > 0 && version.length <= 32) {
+      services.updates.dismissVersion(version)
+    }
+  })
+
+  ipcMain.handle('system:openReleaseUrl', async (_event, url: unknown) => {
+    if (typeof url !== 'string' || !isAllowedReleaseUrl(url)) {
+      return false
+    }
+    await shell.openExternal(url)
+    return true
   })
 }

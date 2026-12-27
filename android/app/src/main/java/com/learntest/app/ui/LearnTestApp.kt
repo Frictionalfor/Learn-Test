@@ -1,5 +1,9 @@
 package com.learntest.app.ui
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -98,6 +102,7 @@ fun LearnTestApp(vm: MainViewModel = viewModel()) {
     var chatSubTab by remember { mutableIntStateOf(0) }
     var showWorkspacesSheet by remember { mutableStateOf(false) }
     var showApiKeysSheet by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -320,6 +325,52 @@ fun LearnTestApp(vm: MainViewModel = viewModel()) {
                 }
             }
         }
+    }
+
+    state.availableUpdate?.let { update ->
+        AlertDialog(
+            onDismissRequest = { vm.dismissAvailableUpdate(update.latestVersion) },
+            title = { Text("Update available") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "v${update.currentVersion} → v${update.latestVersion}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "A newer version of Learn&Test is available on GitHub Releases.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    if (update.releaseNotes.isNotBlank()) {
+                        Text(
+                            text = update.releaseNotes,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 8,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
+                        }
+                        vm.dismissAvailableUpdate(update.latestVersion)
+                    }
+                ) {
+                    Text("Download")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { vm.dismissAvailableUpdate(update.latestVersion) }) {
+                    Text("Later")
+                }
+            }
+        )
     }
 
     if (showWorkspacesSheet) {

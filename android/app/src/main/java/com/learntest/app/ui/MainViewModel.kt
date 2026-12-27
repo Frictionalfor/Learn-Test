@@ -7,7 +7,9 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.learntest.app.ai.AIClient
+import com.learntest.app.data.AppUpdateInfo
 import com.learntest.app.data.DeviceSyncManager
+import com.learntest.app.data.UpdateChecker
 import com.learntest.app.data.DocumentParser
 import com.learntest.app.data.KeystoreSecretStore
 import com.learntest.app.data.LearnTestDatabase
@@ -82,6 +84,7 @@ data class MainUiState(
     val pendingSyncRequests: List<PendingSyncRequest> = emptyList(),
     val activePairing: SyncPairingSession? = null,
     val isSyncWorking: Boolean = false,
+    val availableUpdate: AppUpdateInfo? = null,
     val statusBanner: String? = null,
     val errorBanner: String? = null
 )
@@ -126,7 +129,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val config = loadAiConfig()
             refreshWorkspace(active.id, config)
             refreshSyncState()
+            checkForUpdatesInBackground()
         }
+    }
+
+    private fun currentAppVersion(): String = runCatching {
+        val ctx = getApplication<Application>()
+        ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "1.0.0"
+    }.getOrDefault("1.0.0")
+
+    fun checkForUpdatesInBackground() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val current = currentAppVersion()
+            val dismissed = settingsPrefs.getString(KEY_DISMISSED_UPDATE, null)
+            val info = UpdateChecker.checkLatestRelease(current)
+            if (info != null && info.updateAvailable && info.latestVersion != dismissed) {
+                _uiState.update { it.copy(availableUpdate = info) }
+            }
+        }
+    }
+
+    fun dismissAvailableUpdate(version: String) {
+        settingsPrefs.edit().putString(KEY_DISMISSED_UPDATE, version).apply()
+        _uiState.update { it.copy(availableUpdate = null) }
     }
 
     private fun refreshSyncState() {
@@ -993,5 +1018,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val KEY_MODEL = "model"
         private const val KEY_FALLBACK_ENABLED = "fallback_enabled"
         private const val KEY_FALLBACK_PROVIDER = "fallback_provider"
+        private const val KEY_DISMISSED_UPDATE = "dismissed_update_version"
     }
 }

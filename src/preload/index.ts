@@ -175,7 +175,13 @@ const api: LearnTestAPI = {
     removePeer: (peerId: string) => ipcRenderer.invoke('sync:removePeer', peerId)
   },
   system: {
-    getAppInfo: () => ipcRenderer.invoke('system:getAppInfo')
+    getAppInfo: () => ipcRenderer.invoke('system:getAppInfo'),
+    checkForUpdates: (ignoreDismissed = false) =>
+      ipcRenderer.invoke('system:checkForUpdates', ignoreDismissed),
+    dismissUpdate: (version: string) =>
+      ipcRenderer.invoke('system:dismissUpdate', version),
+    openReleaseUrl: (url: string) =>
+      ipcRenderer.invoke('system:openReleaseUrl', url)
   }
 }
 

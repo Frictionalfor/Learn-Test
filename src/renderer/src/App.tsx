@@ -5,12 +5,15 @@ import { useModelStore } from './core/modelStore'
 import { useThemeStore } from './core/themeStore'
 import { Loader2, CheckCircle2, X } from 'lucide-react'
 import { ToastContainer } from './common/ToastContainer'
+import { UpdateModal } from './common/UpdateModal'
+import type { AppUpdateInfo } from '@shared/types/update'
 
 export const App: React.FC = () => {
   const { loadWorkspaces, createWorkspace } = useWorkspaceStore()
   const { loadData, detectLocalModels, autoDetectedNotice, dismissNotice } = useModelStore()
   const { initTheme } = useThemeStore()
   const [isInitializing, setIsInitializing] = useState(true)
+  const [availableUpdate, setAvailableUpdate] = useState<AppUpdateInfo | null>(null)
 
   useEffect(() => {
     // 1. Auto-detect and synchronize present system UI theme (dark/light)
@@ -65,6 +68,14 @@ Learn&Test is your local-first AI study companion.
       // 3. Asynchronously detect local models (e.g. Ollama / LM Studio) in the background without blocking the UI
       if (typeof window !== 'undefined' && Boolean(window.learnTest)) {
         detectLocalModels().catch(() => {})
+        window.learnTest.system
+          .checkForUpdates(false)
+          .then((info) => {
+            if (info?.updateAvailable && !info.dismissed) {
+              setAvailableUpdate(info)
+            }
+          })
+          .catch(() => {})
       }
     }
 
@@ -127,6 +138,20 @@ Learn&Test is your local-first AI study companion.
 
       {/* Toast Notification Container */}
       <ToastContainer />
+      {availableUpdate && (
+        <UpdateModal
+          update={availableUpdate}
+          onDownload={() => {
+            window.learnTest.system.openReleaseUrl(availableUpdate.releaseUrl).catch(() => {})
+            window.learnTest.system.dismissUpdate(availableUpdate.latestVersion).catch(() => {})
+            setAvailableUpdate(null)
+          }}
+          onLater={() => {
+            window.learnTest.system.dismissUpdate(availableUpdate.latestVersion).catch(() => {})
+            setAvailableUpdate(null)
+          }}
+        />
+      )}
     </>
   )
 }
