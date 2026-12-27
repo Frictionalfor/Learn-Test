@@ -7,7 +7,8 @@ import { SettingsRepository } from '../src/main/database/repositories/SettingsRe
 import {
   UpdateService,
   isAllowedReleaseUrl,
-  isNewerVersion
+  isNewerVersion,
+  selectDesktopAssetUrl
 } from '../src/main/services/UpdateService'
 
 const tempDirs: string[] = []
