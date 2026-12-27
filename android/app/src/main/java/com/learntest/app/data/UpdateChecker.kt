@@ -39,7 +39,7 @@ object UpdateChecker {
     }
 
     fun isAllowedReleaseUrl(url: String): Boolean =
-        url.startsWith(ALLOWED_RELEASE_PREFIX)
+        url.startsWith("https://") && url.startsWith(ALLOWED_RELEASE_PREFIX)
 
     fun parseReleaseResponse(currentVersion: String, jsonBody: String): AppUpdateInfo? {
         return try {
