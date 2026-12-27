@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useModelStore } from '../../../core/modelStore'
 import type { ProviderType } from '@shared/types/provider'
+import { DeviceSyncPanel } from './DeviceSyncPanel'
 
 interface SettingsModalProps {
   onClose: () => void
@@ -132,7 +133,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose }) => {
     configureProvider
   } = useModelStore()
 
-  const [activeSection, setActiveSection] = useState<'providers' | 'models' | 'privacy'>('providers')
+  const [activeSection, setActiveSection] = useState<'providers' | 'models' | 'privacy' | 'sync'>('providers')
   const [testResults, setTestResults] = useState<Record<string, { success: boolean; message: string }>>({})
   const [testingId, setTestingId] = useState<string | null>(null)
 
@@ -306,6 +307,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose }) => {
             }`}
           >
             Privacy & Isolation
+          </button>
+          <button
+            onClick={() => setActiveSection('sync')}
+            className={`py-3 border-b-2 uppercase tracking-wider transition-colors ${
+              activeSection === 'sync'
+                ? 'border-[var(--accent)] text-[var(--accent)] font-semibold'
+                : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            Device Sync
           </button>
         </div>
 
@@ -582,6 +593,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose }) => {
               </div>
             </div>
           )}
+          {activeSection === 'sync' && <DeviceSyncPanel />}
         </div>
       </div>
 
