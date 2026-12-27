@@ -14,6 +14,11 @@ Security is a core architectural requirement because Learn&Test can process priv
 - Make network behavior transparent
 - Preserve local-first privacy
 
+> **Current Implementation Snapshot (Desktop & Android):**
+> - **Electron Desktop:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, Zod IPC validation, single-use native-dialog file import authorization (`fileImportAuthorization.ts`), safe React Markdown rendering (`Prose.tsx`, no `dangerouslySetInnerHTML`), OS `safeStorage` encryption with hardened AES-256-GCM fallback (`.keyset`), and error token redaction (`sk-*`, `AIza*`, `AQ.*`, `Bearer`).
+> - **Android App:** `android:allowBackup="false"`, `android:usesCleartextTraffic="false"`, global HTTPS-only `network_security_config.xml`, Android Keystore AES-256-GCM encrypted API-key vault (`KeystoreSecretStore.kt`), offline PDF/DOCX extraction size caps (2 MB text / 8 MB DOCX XML decompression limit), zero-WebView `SafeMarkdown.kt`, and `<untrusted_sources>` prompt boundaries.
+> - **Reporting vulnerabilities:** Open a private report or file a sanitized [GitHub Issue](https://github.com/Frictionalfor/Learn-Test/issues) without pasting real keys, tokens, or private documents.
+
 ## 2. Electron Security
 
 Use:
