@@ -52,4 +52,28 @@ class UpdateCheckerTest {
         val draft = """{"tag_name":"v9.9.9","draft":true,"prerelease":false}"""
         assertNull(UpdateChecker.parseReleaseResponse("1.0.0", draft))
     }
+
+    @Test
+    fun parseReleaseResponse_prefersTrustedApkAsset() {
+        val json = """
+            {
+              "tag_name": "v26.0.1",
+              "html_url": "https://github.com/Frictionalfor/Learn-Test/releases/tag/v26.0.1",
+              "body": "Release 26.0.1",
+              "assets": [
+                {
+                  "name": "LearnAndTest-26.0.1-android.apk",
+                  "browser_download_url": "https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-android.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+        val info = UpdateChecker.parseReleaseResponse("1.0.0", json)
+        assertNotNull(info)
+        assertTrue(info!!.updateAvailable)
+        assertEquals(
+            "https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/LearnAndTest-26.0.1-android.apk",
+            info.releaseUrl
+        )
+    }
 }
