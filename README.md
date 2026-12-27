@@ -146,6 +146,7 @@ Pre-built binaries are not committed to git. Native installers are packaged via 
 
 ## Documentation
 
+- [CHANGELOG.md](CHANGELOG.md) — release history including `v26.0.1`
 - [Open-Source Docs Portal](website/docs.html) — searchable sidebar docs (preview via `website/` server)
 - [CONTRIBUTING.md](CONTRIBUTING.md) — setup, tests, branch/PR workflow
 - [ARCHITECTURE.md](ARCHITECTURE.md) — desktop, Android, website, and CI layers
