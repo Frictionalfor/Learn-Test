@@ -119,6 +119,7 @@ export class UpdateService {
         body?: string
         draft?: boolean
         prerelease?: boolean
+        assets?: ReleaseAsset[]
       }
 
       if (data.draft || data.prerelease || typeof data.tag_name !== 'string') {
@@ -128,10 +129,12 @@ export class UpdateService {
 
       const latestVersion = data.tag_name.trim().replace(/^v/i, '')
       const updateAvailable = isNewerVersion(this.currentVersion, latestVersion)
+      const assetUrl = selectDesktopAssetUrl(data.assets)
       const releaseUrl =
-        typeof data.html_url === 'string' && isAllowedReleaseUrl(data.html_url)
+        assetUrl ??
+        (typeof data.html_url === 'string' && isAllowedReleaseUrl(data.html_url)
           ? data.html_url
-          : `${ALLOWED_RELEASE_PREFIX}releases`
+          : `${ALLOWED_RELEASE_PREFIX}releases`)
       const dismissed =
         !ignoreDismissed && this.getDismissedVersion() === latestVersion
       const releaseNotes =
