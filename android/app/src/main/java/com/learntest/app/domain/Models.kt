@@ -114,6 +114,22 @@ data class ChatMessage(
     val createdAt: Long
 )
 
+data class TroubleshootingCase(
+    val id: String,
+    val workspaceId: String,
+    val title: String,
+    val problem: String,
+    val expectedBehavior: String,
+    val observedBehavior: String,
+    val analysis: String,
+    val modelLabel: String,
+    val citations: List<ChatCitation>,
+    val status: String,
+    val outcome: String,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
 enum class SynthesisMode(val label: String, val description: String) {
     SUMMARY("Summary", "Concise structured overview of key takeaways"),
     ELI5("Explain Simply", "Plain-language intuition with analogies"),

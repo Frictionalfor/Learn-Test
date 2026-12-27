@@ -127,12 +127,16 @@ class LearnTestDatabase(context: Context) :
             """.trimIndent()
         )
         createV2Tables(db)
+        createV3Tables(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             createV2Tables(db)
             rebuildFtsIndex(db)
+        }
+        if (oldVersion < 3) {
+            createV3Tables(db)
         }
     }
 
@@ -166,6 +170,32 @@ class LearnTestDatabase(context: Context) :
         isFts5Available = checkFts5(db)
     }
 
+    private fun createV3Tables(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS troubleshooting_cases (
+                id TEXT PRIMARY KEY,
+                workspace_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                problem TEXT NOT NULL,
+                expected_behavior TEXT NOT NULL DEFAULT '',
+                observed_behavior TEXT NOT NULL DEFAULT '',
+                analysis TEXT NOT NULL DEFAULT '',
+                model_label TEXT NOT NULL DEFAULT '',
+                citations_json TEXT NOT NULL DEFAULT '[]',
+                status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved')),
+                outcome TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS idx_troubleshooting_cases_workspace_updated ON troubleshooting_cases(workspace_id, updated_at DESC)"
+        )
+    }
+
     private fun rebuildFtsIndex(db: SQLiteDatabase) {
         if (!checkFts5(db)) return
         runCatching {
@@ -189,6 +219,6 @@ class LearnTestDatabase(context: Context) :
 
     companion object {
         private const val DB_NAME = "learntest.db"
-        private const val DB_VERSION = 2
+        private const val DB_VERSION = 3
     }
 }
