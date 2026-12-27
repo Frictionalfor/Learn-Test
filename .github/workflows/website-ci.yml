@@ -46,6 +46,9 @@ jobs:
               "website/fonts.css",
               "website/app.js",
               "website/README.md",
+              "website/assets/logo.svg",
+              "website/assets/favicon.png",
+              "website/assets/apple-touch-icon.png",
               "website/assets/demo.mp4",
               "website/assets/demo-poster.png"
             ];
@@ -58,12 +61,22 @@ jobs:
             if (mp4.subarray(4, 8).toString("ascii") !== "ftyp") {
               throw new Error("website/assets/demo.mp4 is missing valid MP4 ftyp header");
             }
-            const png = fs.readFileSync("website/assets/demo-poster.png");
             const pngSig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-            if (!png.subarray(0, 8).equals(pngSig)) {
-              throw new Error("website/assets/demo-poster.png is missing valid PNG signature");
+            for (const pngFile of [
+              "website/assets/demo-poster.png",
+              "website/assets/favicon.png",
+              "website/assets/apple-touch-icon.png"
+            ]) {
+              const png = fs.readFileSync(pngFile);
+              if (!png.subarray(0, 8).equals(pngSig)) {
+                throw new Error(pngFile + " is missing valid PNG signature");
+              }
             }
-            console.log("All required files, MP4 header, and PNG signature verified.");
+            const svg = fs.readFileSync("website/assets/logo.svg", "utf8");
+            if (!svg.includes("<svg") || !svg.includes("</svg>")) {
+              throw new Error("website/assets/logo.svg is not a valid SVG document");
+            }
+            console.log("All required files, SVG, MP4 header, and PNG signatures verified.");
           '
 
       - name: Check JavaScript syntax
@@ -131,5 +144,8 @@ jobs:
           check_url "http://127.0.0.1:4173/styles.css" "text/css"
           check_url "http://127.0.0.1:4173/fonts.css" "text/css"
           check_url "http://127.0.0.1:4173/app.js" "javascript"
+          check_url "http://127.0.0.1:4173/assets/logo.svg" "image/svg+xml"
+          check_url "http://127.0.0.1:4173/assets/favicon.png" "image/png"
+          check_url "http://127.0.0.1:4173/assets/apple-touch-icon.png" "image/png"
           check_url "http://127.0.0.1:4173/assets/demo.mp4" "video/mp4"
           check_url "http://127.0.0.1:4173/assets/demo-poster.png" "image/png"

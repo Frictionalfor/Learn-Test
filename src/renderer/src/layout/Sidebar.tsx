@@ -6,7 +6,6 @@ import {
   Layers,
   BarChart3,
   BookOpen,
-  Library,
   Compass
 } from 'lucide-react'
 import { useModelStore } from '../core/modelStore'
@@ -105,9 +104,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab }) => {
       <div className="p-3.5">
         {/* Dignified Masthead */}
         <div className="flex items-center gap-2.5 px-2.5 py-3 mb-3 border-b border-[var(--border-subtle)]">
-          <div className="w-9 h-9 rounded-md bg-[var(--surface-raised)] border border-[var(--border-default)] flex items-center justify-center text-[var(--accent)] shadow-xs tactile-surface">
-            <Library className="w-4 h-4 stroke-[1.75]" />
-          </div>
+          <img
+            src="./logo.svg"
+            alt="Learn & Test logo"
+            className="w-9 h-9 shrink-0 select-none"
+            draggable={false}
+          />
           <div>
             <h1 className="text-[13px] font-bold tracking-tight text-[var(--text-primary)] font-serif leading-none">
               Learn &amp; Test

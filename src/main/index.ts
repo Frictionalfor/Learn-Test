@@ -1,4 +1,5 @@
 import { app, BrowserWindow, shell } from 'electron'
+import fs from 'fs'
 import path from 'path'
 import { DatabaseConnection } from './database/connection'
 import { CredentialStorage } from './security/credentialStorage'
@@ -44,6 +45,9 @@ let mainWindow: BrowserWindow | null = null
 
 function createWindow(): void {
   const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged
+  const iconPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'icon.png')
+    : path.resolve(__dirname, '../../build/icon.png')
 
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -51,6 +55,7 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 640,
     show: false,
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
     backgroundColor: '#0f172a', // Clean slate-900 desktop aesthetic
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
