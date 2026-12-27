@@ -420,6 +420,12 @@ pnpm package:win     # NSIS .exe
 pnpm package:mac     # .dmg</code></pre>
             <button type="button" class="copy-btn" data-copy="doc-pkg">Copy</button>
           </div>
+          <h3>Verify Checksums</h3>
+          <div class="docs-code">
+            <pre><code id="doc-sha">curl -fsSLO https://github.com/Frictionalfor/Learn-Test/releases/download/v26.0.1/SHA256SUMS.txt
+sha256sum -c --ignore-missing SHA256SUMS.txt</code></pre>
+            <button type="button" class="copy-btn" data-copy="doc-sha">Copy</button>
+          </div>
         </section>
 
         <section id="device-sync" class="docs-section">
