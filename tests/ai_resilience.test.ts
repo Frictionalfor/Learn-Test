@@ -636,7 +636,7 @@ describe('Credential Storage, Resilient Routing, Embeddings & Error Normalizatio
       expect(test.questionCount).toBe(1)
       expect(test.requestedQuestionCount).toBe(3)
       expect(test.generationWarning).toContain('1 of 3')
-      expect(test.generationWarning).toContain('1 malformed item discarded')
+      expect(test.generationWarning).toContain('2 malformed items discarded')
     })
   })
 
