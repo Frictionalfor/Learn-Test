@@ -137,6 +137,12 @@ Data & AI (LearnTestDatabase, LearnTestRepository, DocumentParser, KeystoreSecre
 - **Documents:** Offline PDF (`pdfbox-android`) and DOCX (`ZipInputStream` + `XmlPullParser`) parsing with strict size limits.
 - **AI:** HTTPS API-key-only streaming client (Google Gemini, OpenAI, Anthropic Claude, OpenRouter, custom HTTPS API).
 
+
+## Update Checking Architecture
+
+- **Desktop:** `src/main/services/UpdateService.ts` queries GitHub Releases API (`releases/latest`), enforces an HTTPS + repository allowlist, selects the matching installer asset, persists dismissed versions in SQLite `SettingsRepository`, and surfaces `UpdateModal.tsx`.
+- **Android:** `android/app/src/main/java/com/learntest/app/data/UpdateChecker.kt` queries the same endpoint over HTTPS (`cleartextTrafficPermitted="false"`), prefers a trusted `.apk` asset URL, and surfaces a Material 3 dialog via `MainViewModel`.
+
 ## Website & CI/Release Architecture
 
 - **`website/`:** Standalone static landing page (`index.html`), interactive Studio demo, live capture video (`assets/demo.mp4`), and open-source documentation portal (`docs.html`) sharing self-hosted WOFF2 fonts and light/dark tokens.
