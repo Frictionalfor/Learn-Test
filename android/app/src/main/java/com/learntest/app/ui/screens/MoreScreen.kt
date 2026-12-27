@@ -35,6 +35,8 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -96,7 +98,7 @@ fun MoreScreen(
     isSyncWorking: Boolean,
     onSetSyncMode: (SyncMode) -> Unit,
     onStartPairing: () -> Unit,
-    onPairWithPeer: (String, String) -> Unit,
+    onPairWithPeer: (String, String, () -> Unit) -> Unit,
     onSyncNow: (String) -> Unit,
     onApprovePending: (String) -> Unit,
     onRejectPending: (String) -> Unit,
@@ -136,7 +138,9 @@ fun MoreScreen(
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Global search across sources, notes, flashcards, and quizzes" }
                 )
                 if (globalQuery.isNotBlank()) {
                     Spacer(Modifier.height(10.dp))
@@ -215,14 +219,14 @@ fun MoreScreen(
                     Button(
                         onClick = onTogglePomodoro,
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.height(42.dp)
+                        modifier = Modifier.height(48.dp)
                     ) {
                         Text(if (isPomodoroRunning) "Pause" else "Start")
                     }
                     OutlinedButton(
                         onClick = onResetPomodoro,
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.height(42.dp)
+                        modifier = Modifier.height(48.dp)
                     ) {
                         Text("Reset")
                     }
@@ -525,7 +529,9 @@ fun MoreScreen(
                     label = { Text("Pairing URI (learntest-sync://pair?...)") },
                     singleLine = true,
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Pairing URI" }
                 )
                 OutlinedTextField(
                     value = otpInput,
@@ -533,17 +539,20 @@ fun MoreScreen(
                     label = { Text("6-digit OTP") },
                     singleLine = true,
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "6-digit pairing OTP" }
                 )
                 Button(
                     onClick = {
-                        onPairWithPeer(pairUriInput.trim(), otpInput.trim())
-                        pairUriInput = ""
-                        otpInput = ""
+                        onPairWithPeer(pairUriInput.trim(), otpInput.trim()) {
+                            pairUriInput = ""
+                            otpInput = ""
+                        }
                     },
                     enabled = !isSyncWorking && pairUriInput.isNotBlank() && otpInput.length == 6,
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
                     Text("Pair & sync")
                 }

@@ -864,6 +864,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun friendlySyncError(err: Throwable, action: String): String = when (err) {
+        is SecurityException -> "Pairing verification failed. Check the 6-digit OTP and try again."
+        is java.net.SocketTimeoutException -> "The other device didn’t respond in time. Check that both devices are on the same network."
+        is java.net.ConnectException, is java.net.UnknownHostException, is java.net.NoRouteToHostException ->
+            "Couldn’t reach the other device. Check that both devices are on the same network."
+        is IllegalArgumentException -> "The pairing code looks invalid. Paste the full pairing URI and try again."
+        else -> when (action) {
+            "start" -> "Couldn’t start device pairing right now. Check your network connection and try again."
+            "pair" -> "Couldn’t pair with the other device. Check that both devices are on the same network and try again."
+            "approve" -> "Couldn’t apply incoming sync changes. Please try again."
+            else -> "Couldn’t sync right now. Check that both devices are on the same network and try again."
+        }
+    }
+
     fun startSyncPairing() {
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update { it.copy(isSyncWorking = true, errorBanner = null) }
@@ -873,12 +887,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 refreshSyncState()
                 _uiState.update { it.copy(isSyncWorking = false, statusBanner = "Pairing QR & OTP ready.") }
             }.onFailure { err ->
-                _uiState.update { it.copy(isSyncWorking = false, errorBanner = err.message ?: "Failed to start pairing") }
+                _uiState.update { it.copy(isSyncWorking = false, errorBanner = friendlySyncError(err, "start")) }
             }
         }
     }
 
-    fun pairWithPeer(pairingUri: String, otp: String) {
+    fun pairWithPeer(pairingUri: String, otp: String, onSuccess: () -> Unit = {}) {
         val wsId = _uiState.value.activeWorkspace?.id ?: return
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update { it.copy(isSyncWorking = true, errorBanner = null) }
@@ -893,8 +907,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     else -> "Paired with ${res.peerName}."
                 }
                 _uiState.update { it.copy(isSyncWorking = false, statusBanner = msg) }
+                withContext(Dispatchers.Main) { onSuccess() }
             }.onFailure { err ->
-                _uiState.update { it.copy(isSyncWorking = false, errorBanner = err.message ?: "Pairing failed") }
+                _uiState.update { it.copy(isSyncWorking = false, errorBanner = friendlySyncError(err, "pair")) }
             }
         }
     }
@@ -915,7 +930,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 _uiState.update { it.copy(isSyncWorking = false, statusBanner = msg) }
             }.onFailure { err ->
-                _uiState.update { it.copy(isSyncWorking = false, errorBanner = err.message ?: "Sync failed") }
+                _uiState.update { it.copy(isSyncWorking = false, errorBanner = friendlySyncError(err, "sync")) }
             }
         }
     }
@@ -935,7 +950,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
             }.onFailure { err ->
-                _uiState.update { it.copy(errorBanner = err.message ?: "Approval failed") }
+                _uiState.update { it.copy(errorBanner = friendlySyncError(err, "approve")) }
             }
         }
     }
