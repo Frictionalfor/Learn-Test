@@ -102,6 +102,19 @@ export class Retriever {
     return this.buildResult(chunks, 'fts5')
   }
 
+  retrieveWorkspaceMaterial(
+    workspaceId: string,
+    options?: { limit?: number; sourceIds?: string[] }
+  ): RetrievalResult {
+    const chunks = this.chunkRepo.listByWorkspace(
+      workspaceId,
+      options?.limit || 8,
+      options?.sourceIds
+    )
+
+    return this.buildResult(chunks, 'fts5')
+  }
+
   /**
    * Hybrid retrieval: fetches candidates via FTS5 and optionally re-ranks with embeddings.
    * If embeddings fail or are unavailable, logs a throttled diagnostic and falls back
