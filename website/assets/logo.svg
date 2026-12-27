@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Learn&amp;Test logo">
+  <defs>
+    <!-- Warm alabaster paper squircle -->
+    <linearGradient id="paperBg" x1="256" y1="24" x2="256" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7F6F1" />
+      <stop offset="55%" stop-color="#F2F0EA" />
+      <stop offset="100%" stop-color="#E9E6DE" />
+    </linearGradient>
+
+    <!-- Subtle inner rim bevel for paper squircle -->
+    <linearGradient id="paperRim" x1="256" y1="24" x2="256" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85" />
+      <stop offset="45%" stop-color="#DDD9CE" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#C9C4B8" stop-opacity="0.7" />
+    </linearGradient>
+
+    <!-- Forest emerald back card -->
+    <linearGradient id="emeraldCard" x1="120" y1="120" x2="320" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E9E74" />
+      <stop offset="50%" stop-color="#0A8261" />
+      <stop offset="100%" stop-color="#075E49" />
+    </linearGradient>
+
+    <!-- Emerald edge highlight -->
+    <linearGradient id="emeraldRim" x1="120" y1="120" x2="310" y2="375" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#044233" stop-opacity="0.5" />
+    </linearGradient>
+
+    <!-- Matte charcoal-ink front card -->
+    <linearGradient id="inkCard" x1="210" y1="130" x2="395" y2="395" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34404A" />
+      <stop offset="55%" stop-color="#27313A" />
+      <stop offset="100%" stop-color="#1B232B" />
+    </linearGradient>
+
+    <!-- Charcoal edge highlight -->
+    <linearGradient id="inkRim" x1="210" y1="130" x2="395" y2="395" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#586774" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#11171D" stop-opacity="0.7" />
+    </linearGradient>
+
+    <!-- Soft card drop shadows -->
+    <filter id="backShadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.16" />
+    </filter>
+    <filter id="frontShadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="-2" dy="10" stdDeviation="12" flood-color="#0B1117" flood-opacity="0.24" />
+    </filter>
+
+    <!-- True negative-space cutouts in the front card -->
+    <mask id="frontCardCutouts" maskUnits="userSpaceOnUse" x="120" y="90" width="320" height="340">
+      <rect x="120" y="90" width="320" height="340" fill="#FFFFFF" />
+      <!-- 4-point sparkle star cutout (aligned in front card local space) -->
+      <path
+        d="M 292 184
+           C 296.5 184, 298.8 187.5, 301.2 195
+           L 305.5 208.5
+           C 308 216.2, 313.8 222, 321.5 224.5
+           L 335 228.8
+           C 342.5 231.2, 346 233.5, 346 238
+           C 346 242.5, 342.5 244.8, 335 247.2
+           L 321.5 251.5
+           C 313.8 254, 308 259.8, 305.5 267.5
+           L 301.2 281
+           C 298.8 288.5, 296.5 292, 292 292
+           C 287.5 292, 285.2 288.5, 282.8 281
+           L 278.5 267.5
+           C 276 259.8, 270.2 254, 262.5 251.5
+           L 249 247.2
+           C 241.5 244.8, 238 242.5, 238 238
+           C 238 233.5, 241.5 231.2, 249 228.8
+           L 262.5 224.5
+           C 270.2 222, 276 216.2, 278.5 208.5
+           L 282.8 195
+           C 285.2 187.5, 287.5 184, 292 184 Z"
+        fill="#000000"
+      />
+      <!-- Two horizontal pill cutouts -->
+      <rect x="232" y="315" width="120" height="16" rx="8" fill="#000000" />
+      <rect x="232" y="341" width="88" height="16" rx="8" fill="#000000" />
+    </mask>
+  </defs>
+
+  <!-- Outer rounded squircle container -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#paperBg)" stroke="#D4D0C6" stroke-width="5" />
+  <rect x="29" y="29" width="454" height="454" rx="107" fill="none" stroke="url(#paperRim)" stroke-width="3" />
+
+  <!-- Back emerald card (tilted counter-clockwise) -->
+  <g transform="rotate(-11.5 216 250)" filter="url(#backShadow)">
+    <rect x="132" y="122" width="174" height="252" rx="22" fill="url(#emeraldCard)" />
+    <rect x="133.5" y="123.5" width="171" height="249" rx="20.5" fill="none" stroke="url(#emeraldRim)" stroke-width="2.5" />
+  </g>
+
+  <!-- Front charcoal-ink card with negative-space cutouts (tilted clockwise) -->
+  <g transform="rotate(9.5 292 268)" filter="url(#frontShadow)">
+    <g mask="url(#frontCardCutouts)">
+      <rect x="200" y="138" width="184" height="260" rx="22" fill="url(#inkCard)" />
+      <rect x="201.5" y="139.5" width="181" height="257" rx="20.5" fill="none" stroke="url(#inkRim)" stroke-width="2.5" />
+    </g>
+  </g>
+</svg>
