@@ -119,6 +119,33 @@ Services such as:
 - ProviderService
 - SearchService
 
+## Android Companion Architecture (`android/`)
+
+The Android app mirrors the same layered, local-first separation using native Kotlin and Jetpack Compose:
+
+```text
+Compose UI (Sources / Notes / Study / Chat / Tools)
+      ↓
+MainViewModel (StateFlow<MainUiState>)
+      ↓
+Domain (Models, Sm2Scheduler, AIGenerators)
+      ↓
+Data & AI (LearnTestDatabase, LearnTestRepository, DocumentParser, KeystoreSecretStore, AIClient)
+```
+
+- **Storage:** Android `SQLiteOpenHelper` v2 (`PRAGMA foreign_keys = ON`, parameterized SQL, optional FTS5 `chunks_fts` with automatic Kotlin keyword fallback when stock SQLite lacks FTS5).
+- **Documents:** Offline PDF (`pdfbox-android`) and DOCX (`ZipInputStream` + `XmlPullParser`) parsing with strict size limits.
+- **AI:** HTTPS API-key-only streaming client (Google Gemini, OpenAI, Anthropic Claude, OpenRouter, custom HTTPS API).
+
+## Website & CI/Release Architecture
+
+- **`website/`:** Standalone static landing page (`index.html`), interactive Studio demo, live capture video (`assets/demo.mp4`), and open-source documentation portal (`docs.html`) sharing self-hosted WOFF2 fonts and light/dark tokens.
+- **`.github/workflows/`:**
+  - `app-ci.yml` — Desktop typecheck, Vitest, build, and headless Playwright Electron E2E
+  - `android-ci.yml` — Android JDK 21 JUnit unit tests and debug APK build
+  - `website-ci.yml` — Static assets, signatures, JS syntax, link checks, secret scan, and HTTP smoke test
+  - `release.yml` — Native 3-OS build matrix (`ubuntu-latest` AppImage/deb, `windows-latest` NSIS exe, `macos-latest` dmg)
+
 ### Domain
 Entities, interfaces, business rules, validation.
 
