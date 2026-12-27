@@ -40,6 +40,7 @@ win:
         - x64
 
 nsis:
+  artifactName: LearnAndTest-Setup-${version}-x64.exe
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
