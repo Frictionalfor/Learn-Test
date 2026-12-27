@@ -443,3 +443,21 @@ React calls application services.
 ## 24. Final Architecture Goal
 
 Adding or replacing a provider/local runtime should not require rewriting chat, tests, notes, workspaces, or the UI.
+
+## 25. Cross-Platform Additions (Current State)
+
+### Encrypted Device Sync (`learntest-sync-v1`)
+- **Desktop:** `src/main/services/SyncService.ts` + `src/renderer/src/features/settings/components/DeviceSyncPanel.tsx` + `src/shared/types/sync.ts` / `sync.schema.ts`.
+- **Android:** `android/app/src/main/java/com/learntest/app/data/DeviceSyncManager.kt` + `MoreScreen.kt` + `LearnTestRepository.kt`.
+- **Protocol:** Length-prefixed TCP frames (max 16 MB), `SHA-256("learntest-sync-v1:" || secret || ":" || otp)` key derivation, **AES-256-GCM** envelope encryption with AAD binding and ±5 min replay window, QR code pairing (`qrcode` / ZXing `core`), and encrypted peer key storage (`CredentialStorage` / `KeystoreSecretStore`).
+- **Modes & merge:** `auto` (*Sync whenever*) and `ask` (*Ask before syncing* pending approval queue), animated syncing status indicators, LWW notes, max-repetition flashcards, and idempotent union for study sessions and quiz attempts.
+
+### Note Exporters (PDF, DOCX, TXT)
+- **Desktop:** `src/main/utils/noteExporters.ts` (pure TypeScript PDF 1.4, OOXML `.docx` ZIP via `zlib`, and formatted `.txt`) exposed through `ExportService` and native Save Dialog.
+- **Android:** `android/app/src/main/java/com/learntest/app/data/NoteExporter.kt` (`PdfDocument`, `ZipOutputStream`, and UTF-8 `.txt`) exposed via Android SAF `CreateDocument`.
+
+### Release & CI Matrix
+- `app-ci.yml` (`ubuntu-latest`): Desktop `typecheck`, Vitest (17 files / 81 tests), `build`, and Playwright E2E.
+- `android-ci.yml` (`ubuntu-latest`): JDK 21 `testDebugUnitTest` (13 tests) and `assembleDebug`.
+- `website-ci.yml` (`ubuntu-latest`): Asset checks, JS syntax (`app.js`, `docs.js`), internal refs, secret scan, and HTTP MIME checks.
+- `release.yml`: Native builds on `ubuntu-latest` (`.AppImage` & `.deb` `x64`), `windows-2022` (NSIS `.exe` `x64`, VS C++ tools for `better-sqlite3`), and `macos-latest` (`.dmg` `x64` & `arm64`). Creates a GitHub Release only on `v*` tag pushes.

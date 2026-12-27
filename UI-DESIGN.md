@@ -1,6 +1,13 @@
 # Learn&Test — UI & Design System Specification
 
-> **A serious, tactile desktop learning workspace that happens to contain AI — not an “AI app” that happens to contain learning features.**
+> **A serious, tactile desktop & mobile learning workspace that happens to contain AI — not an “AI app” that happens to contain learning features.**
+
+> **Current Unified Implementation (Paper & Emerald — Desktop & Android):**
+> Both platforms now share one cohesive palette defined in `src/renderer/src/styles/globals.css` and `android/app/src/main/java/com/learntest/app/ui/theme/Theme.kt`:
+> - **Light:** canvas `#F6F4EF`, surface `#FFFFFF`, raised `#FAF9F5`, hover `#F1EEE7`, primary `#0A7D5C` (hover `#065640`), ink `#1A2126`, muted/tertiary text `#566169` (WCAG AA).
+> - **Dark:** canvas `#12161A`, surface `#181E23`, raised `#1F272D`, hover `#29323A`, borders `#283139` / `#39444E`, primary button `#0A7D5C` (white text, AA), bright local/accent ink `#4ADEA8`, ink `#F0EDE6`, muted/tertiary text `#9EA9B2` (WCAG AA).
+> - **Logo tile:** Android top-bar tile uses `surfaceContainerHigh` + `outlineVariant` so it adapts cleanly to dark mode.
+> - **Sync animation:** Restrained rotating sync icon, inline status strip / `Syncing…` label, and subtle progress bar during active LAN sync or pairing.
 
 ---
 
