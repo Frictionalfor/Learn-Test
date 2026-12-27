@@ -3,6 +3,9 @@ import type { SourceRepository } from '../database/repositories/SourceRepository
 import type { NoteRepository } from '../database/repositories/NoteRepository'
 import type { FlashcardRepository } from '../database/repositories/FlashcardRepository'
 import type { TestRepository } from '../database/repositories/TestRepository'
+import type { NoteExportFormat } from '@shared/types/sync'
+import { createAppError } from '@shared/types/error'
+import { exportNotesBuffer } from '../utils/noteExporters'
 
 export class ExportService {
   constructor(
@@ -63,5 +66,34 @@ export class ExportService {
       markdown: sections.join('\n'),
       filename
     }
+  }
+
+  exportNoteBuffer(
+    noteId: string,
+    format: NoteExportFormat
+  ): { buffer: Buffer; filename: string } {
+    const note = this.noteRepo.get(noteId)
+    if (!note) {
+      throw createAppError('DATABASE', `Note ${noteId} not found`)
+    }
+    return exportNotesBuffer(
+      note.title || 'Untitled Note',
+      [{ title: note.title, content: note.content, updatedAt: note.updatedAt }],
+      format
+    )
+  }
+
+  exportAllNotesBuffer(
+    workspaceId: string,
+    format: NoteExportFormat
+  ): { buffer: Buffer; filename: string } {
+    const ws = this.wsRepo.get(workspaceId)
+    const notes = this.noteRepo.list(workspaceId)
+    const title = `${ws?.name || 'Workspace'} Study Notes`
+    return exportNotesBuffer(
+      title,
+      notes.map((n) => ({ title: n.title, content: n.content, updatedAt: n.updatedAt })),
+      format
+    )
   }
 }
