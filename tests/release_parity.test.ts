@@ -50,4 +50,12 @@ describe('release v26.0.1 parity', () => {
     expect(docs).toContain('SHA256SUMS.txt')
     expect(docs).toContain('LearnAndTest-26.0.1-android.apk')
   })
+
+  it('keeps README.md aligned with v26.0.1 downloads and Krow attribution', () => {
+    const readme = read('README.md')
+    expect(readme).toContain('## Download v26.0.1')
+    expect(readme).toContain('Learn&amp;Test is a product of Krow.')
+    expect(readme).toContain('Created by Swanand Gajkeshwar.')
+    expect(readme).toContain('CHANGELOG.md')
+  })
 })
