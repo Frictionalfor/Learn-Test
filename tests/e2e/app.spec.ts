@@ -543,5 +543,41 @@ test.describe('Learn&Test E2E', () => {
         .first()
         .waitFor({ state: 'visible', timeout: 10000 })
     })
+
+    test('creates a project troubleshooting investigation and saves its outcome', async () => {
+      const { window } = await launchApp()
+      const workspace = (await window.evaluate(() => window.learnTest.workspace.list()))[0]
+
+      await window.getByRole('button', { name: 'Inquiry & Citations' }).click()
+      await window.getByRole('tab', { name: 'Troubleshoot' }).click()
+      await window.getByRole('button', { name: 'New', exact: true }).click()
+      await window.getByLabel('Investigation title').fill('E2E build dependency issue')
+      await window.getByLabel('What problem are you seeing?')
+        .fill('The build reports a missing class after a dependency update.')
+      await window.getByLabel('What did you expect?')
+        .fill('The project should compile successfully.')
+      await window.getByLabel('What happened instead?')
+        .fill('Compilation stops with a missing class error.')
+      await window.getByRole('button', { name: 'Save and diagnose' }).click()
+
+      await expect(window.getByRole('heading', { name: 'E2E build dependency issue' }))
+        .toBeVisible()
+      await window.getByLabel('Status').selectOption('resolved')
+      await window.getByLabel('What did you try, and what happened?')
+        .fill('Checked the dependency versions and rebuilt.')
+      await window.getByRole('button', { name: 'Save progress' }).click()
+
+      const saved = await window.evaluate((workspaceId) =>
+        window.learnTest.troubleshooting.list(workspaceId),
+      workspace.id)
+      const record = saved.find((item: any) => item.title === 'E2E build dependency issue')
+      expect(record).toBeTruthy()
+      expect(record.status).toBe('resolved')
+      expect(record.outcome).toContain('Checked the dependency versions')
+      await window.evaluate(
+        ([id, workspaceId]) => window.learnTest.troubleshooting.delete(id, workspaceId),
+        [record.id, workspace.id] as [string, string]
+      )
+    })
   })
 })
