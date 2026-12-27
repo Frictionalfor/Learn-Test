@@ -62,6 +62,10 @@ test.describe('Learn&Test E2E', () => {
   test('renders the application shell and seeds a default workspace', async () => {
     const { window } = await launchApp()
     await expect(window.getByRole('heading', { name: 'Sources & Reference Library' })).toBeVisible()
+    const logo = window.locator('img[alt="Learn & Test logo"]')
+    await expect(logo).toBeVisible()
+    const loaded = await logo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)
+    expect(loaded).toBe(true)
     const workspaces = await window.evaluate(() => window.learnTest.workspace.list())
     expect(workspaces.length).toBeGreaterThan(0)
   })
@@ -524,7 +528,7 @@ test.describe('Learn&Test E2E', () => {
 
       await window.getByText('safe bold', { exact: true }).waitFor({ state: 'visible' })
       expect(await window.evaluate(() => (window as any).__xssExecuted)).toBeUndefined()
-      expect(await window.locator('img').count()).toBe(0)
+      expect(await window.locator('main img').count()).toBe(0)
       await expect(window.getByText('<img src=x onerror="window.__xssExecuted = true">')).toBeVisible()
     })
 
