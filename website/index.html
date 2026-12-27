@@ -444,22 +444,72 @@
                     <span class="phone-app-title">Learn&amp;Test · Android</span>
                     <span class="phone-key-pill">Keystore</span>
                   </div>
-                  <div class="phone-notes-list" id="phoneNotesList">
+
+                  <div class="phone-tab-panel" data-phone-panel="sources" hidden>
                     <div class="phone-note-card">
-                      <strong>Microkernels &amp; IPC</strong>
-                      <span>Export: PDF · DOCX · TXT</span>
+                      <strong>kernels_chapter3.pdf</strong>
+                      <span>PDF · 18 pages · Indexed locally</span>
                     </div>
-                    <div class="phone-note-card synced-incoming" id="phoneSyncedNote" hidden>
-                      <strong>Virtual Memory Lab</strong>
-                      <span>Synced from Laptop · AES-256-GCM</span>
+                    <div class="phone-note-card">
+                      <strong>ipc_benchmarks.md</strong>
+                      <span>MD · 21 chunks · Keyword search</span>
                     </div>
                   </div>
-                  <div class="phone-bottom-nav" aria-hidden="true">
-                    <span>Sources</span>
-                    <span class="active">Notes</span>
-                    <span>Study</span>
-                    <span>Chat</span>
-                    <span>Tools</span>
+
+                  <div class="phone-tab-panel" data-phone-panel="notes">
+                    <div class="phone-notes-list" id="phoneNotesList">
+                      <div class="phone-note-card">
+                        <strong>Microkernels &amp; IPC</strong>
+                        <span>Export: PDF · DOCX · TXT</span>
+                      </div>
+                      <div class="phone-note-card synced-incoming" id="phoneSyncedNote" hidden>
+                        <strong>Virtual Memory Lab</strong>
+                        <span>Synced from Laptop · AES-256-GCM</span>
+                      </div>
+                    </div>
+                    <div class="phone-export-row" aria-label="Preview note export formats">
+                      <button type="button" class="phone-export-btn" data-phone-export="PDF">PDF</button>
+                      <button type="button" class="phone-export-btn" data-phone-export="DOCX">DOCX</button>
+                      <button type="button" class="phone-export-btn" data-phone-export="TXT">TXT</button>
+                    </div>
+                    <div class="phone-export-msg" id="phoneExportMsg" hidden></div>
+                  </div>
+
+                  <div class="phone-tab-panel" data-phone-panel="study" hidden>
+                    <div class="phone-note-card">
+                      <strong>SM-2 Flashcard</strong>
+                      <span>Why do microkernels add IPC latency?</span>
+                    </div>
+                    <div class="phone-note-card">
+                      <strong>Quiz · 9 / 10</strong>
+                      <span>Last synced attempt · 90%</span>
+                    </div>
+                  </div>
+
+                  <div class="phone-tab-panel" data-phone-panel="chat" hidden>
+                    <div class="phone-note-card">
+                      <strong>Gemini 2.5 Flash · HTTPS</strong>
+                      <span>Drivers run in user space, lowering crash blast radius [1].</span>
+                    </div>
+                  </div>
+
+                  <div class="phone-tab-panel" data-phone-panel="tools" hidden>
+                    <div class="phone-note-card">
+                      <strong>Focus Timer · 25:00</strong>
+                      <span>Logged locally · Zero telemetry</span>
+                    </div>
+                    <div class="phone-note-card">
+                      <strong>Device Sync</strong>
+                      <span>AES-256-GCM · OTP 482 910</span>
+                    </div>
+                  </div>
+
+                  <div class="phone-bottom-nav" role="tablist" aria-label="Android app tabs">
+                    <button type="button" role="tab" data-phone-tab="sources">Sources</button>
+                    <button type="button" role="tab" class="active" data-phone-tab="notes">Notes</button>
+                    <button type="button" role="tab" data-phone-tab="study">Study</button>
+                    <button type="button" role="tab" data-phone-tab="chat">Chat</button>
+                    <button type="button" role="tab" data-phone-tab="tools">Tools</button>
                   </div>
                 </div>
               </div>
@@ -648,87 +698,6 @@
             </div>
           </div>
 
-          <!-- Interactive Mobile App & Desktop<->Phone Document Sync Demo -->
-          <div class="sync-demo-wrap" id="mobileSyncDemoPane" hidden>
-            <div class="sync-demo-grid">
-              <!-- Laptop Mini Card -->
-              <div class="sync-device-card">
-                <div class="sync-device-head">
-                  <span class="sync-device-title">Laptop (Desktop)</span>
-                  <span class="sync-badge-enc">AES-256-GCM</span>
-                </div>
-                <div class="sync-note-item">
-                  <strong>Microkernels &amp; IPC</strong>
-                  <p>Drivers run in isolated user space with minimal kernel primitives.</p>
-                </div>
-                <div class="sync-note-item">
-                  <strong>Virtual Memory Lab</strong>
-                  <p>TLB hit-rate notes · Updated just now</p>
-                </div>
-                <div class="sync-mode-row" role="group" aria-label="Sync mode">
-                  <button type="button" class="sync-mode-chip active" data-sync-mode="auto">Sync whenever</button>
-                  <button type="button" class="sync-mode-chip" data-sync-mode="ask">Ask before syncing</button>
-                </div>
-                <div class="sync-otp-box">
-                  <span class="sync-otp-label">Shared 6-digit OTP</span>
-                  <strong class="sync-otp-code">482 910</strong>
-                  <span class="sync-otp-addr">learntest-sync://192.168.1.36:43197</span>
-                </div>
-              </div>
-
-              <!-- Center Sync Bridge -->
-              <div class="sync-bridge">
-                <button type="button" id="runSyncDemoBtn" class="btn btn-primary">
-                  <svg id="syncDemoIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
-                  </svg>
-                  <span id="syncDemoBtnLabel">Sync note to Phone</span>
-                </button>
-                <div class="sync-progress-track" aria-hidden="true">
-                  <div class="sync-progress-bar" id="syncDemoBar"></div>
-                </div>
-                <p class="sync-status-line" id="syncDemoStatus" role="status" aria-live="polite">
-                  Ready · Paired via QR &amp; OTP over local Wi-Fi
-                </p>
-                <div class="sync-approve-box" id="syncApproveBox" hidden>
-                  <span>Phone received <strong>Virtual Memory Lab</strong></span>
-                  <div class="sync-approve-actions">
-                    <button type="button" id="syncApproveBtn" class="btn btn-dark btn-sm">Approve</button>
-                    <button type="button" id="syncDeclineBtn" class="btn btn-ghost btn-sm">Decline</button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Phone Frame -->
-              <div class="phone-mockup" aria-label="Android mobile companion app interactive preview">
-                <div class="phone-notch" aria-hidden="true"></div>
-                <div class="phone-screen">
-                  <div class="phone-topbar">
-                    <span class="phone-app-title">Learn&amp;Test · Android</span>
-                    <span class="phone-key-pill">Keystore</span>
-                  </div>
-                  <div class="phone-notes-list" id="phoneNotesList">
-                    <div class="phone-note-card">
-                      <strong>Microkernels &amp; IPC</strong>
-                      <span>Export: PDF · DOCX · TXT</span>
-                    </div>
-                    <div class="phone-note-card synced-incoming" id="phoneSyncedNote" hidden>
-                      <strong>Virtual Memory Lab</strong>
-                      <span>Synced from Laptop · AES-256-GCM</span>
-                    </div>
-                  </div>
-                  <div class="phone-bottom-nav" aria-hidden="true">
-                    <span>Sources</span>
-                    <span class="active">Notes</span>
-                    <span>Study</span>
-                    <span>Chat</span>
-                    <span>Tools</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       </section>
 
       <!-- Flagship Download & Packaging Hub -->

@@ -778,4 +778,25 @@
       syncStatus.textContent = 'Declined · No changes applied on Phone';
     });
   }
+
+  // Interactive Android phone mockup tabs & export preview
+  var phoneTabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-phone-tab]'));
+  var phonePanels = Array.prototype.slice.call(document.querySelectorAll('[data-phone-panel]'));
+  phoneTabBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = btn.getAttribute('data-phone-tab');
+      phoneTabBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+      phonePanels.forEach(function (p) { p.hidden = p.getAttribute('data-phone-panel') !== target; });
+    });
+  });
+
+  var phoneExportMsg = document.getElementById('phoneExportMsg');
+  document.querySelectorAll('[data-phone-export]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (!phoneExportMsg) return;
+      var fmt = btn.getAttribute('data-phone-export');
+      phoneExportMsg.hidden = false;
+      phoneExportMsg.textContent = 'Saved study_notes.' + fmt.toLowerCase() + ' via Android SAF';
+    });
+  });
 })();

@@ -2045,6 +2045,42 @@ button.plat-pill:hover {
   background: #12332a;
 }
 
+.phone-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.phone-export-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: auto;
+}
+
+.phone-export-btn {
+  padding: 6px 0;
+  border-radius: 7px;
+  border: 1px solid #2e3842;
+  background: #1f272d;
+  color: #4adea8;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.phone-export-btn:hover {
+  background: #27323b;
+}
+
+.phone-export-msg {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #4adea8;
+  text-align: center;
+}
+
 .phone-bottom-nav {
   display: flex;
   justify-content: space-between;
@@ -2052,6 +2088,15 @@ button.plat-pill:hover {
   border-top: 1px solid #283139;
   font-size: 10px;
   color: #9ea9b2;
+}
+
+.phone-bottom-nav button {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  color: inherit;
+  font-size: 10px;
+  cursor: pointer;
 }
 
 .phone-bottom-nav .active {
