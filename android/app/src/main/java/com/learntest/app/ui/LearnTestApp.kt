@@ -121,9 +121,9 @@ fun LearnTestApp(vm: MainViewModel = viewModel()) {
                                 .clickable { showWorkspacesSheet = true }
                         ) {
                             Surface(
-                                color = Color(0xFFF2F0EA),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 shape = RoundedCornerShape(9.dp),
-                                border = BorderStroke(1.dp, Color(0xFFD4D0C6)),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier.size(32.dp)
                             ) {
                                 Image(

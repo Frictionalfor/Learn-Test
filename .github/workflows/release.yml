@@ -27,9 +27,9 @@ jobs:
             platform_args: --win nsis --x64
             artifact_name: learntest-windows-x64
           - os: macos-latest
-            label: macOS (.dmg)
-            platform_args: --mac dmg --x64
-            artifact_name: learntest-macos-x64
+            label: macOS (.dmg x64 & arm64)
+            platform_args: --mac dmg --x64 --arm64
+            artifact_name: learntest-macos
 
     steps:
       - name: Checkout repository
