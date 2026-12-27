@@ -13,4 +13,10 @@ describe('release v26.0.1 parity', () => {
     expect(gradle).toContain(`versionName = "${pkg.version}"`)
     expect(gradle).toContain('versionCode = 26001')
   })
+
+  it('displays the matching version in the desktop sidebar', () => {
+    const pkg = JSON.parse(read('package.json')) as { version: string }
+    const sidebar = read('src/renderer/src/layout/Sidebar.tsx')
+    expect(sidebar).toContain(`>v${pkg.version}<`)
+  })
 })
