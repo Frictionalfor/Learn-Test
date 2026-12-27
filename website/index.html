@@ -41,7 +41,7 @@
           <a href="#features">Features</a>
           <a href="#privacy">AI &amp; Privacy</a>
           <a href="#download">Download</a>
-          <a href="#faq">FAQ</a>
+          <a href="docs.html">Docs</a>
         </nav>
 
         <div class="header-actions">
@@ -86,6 +86,7 @@
         <a href="#features">Features</a>
         <a href="#privacy">AI &amp; Privacy</a>
         <a href="#download">Download &amp; Build</a>
+        <a href="docs.html">Docs</a>
         <a href="#faq">FAQ</a>
       </nav>
     </header>
@@ -579,8 +580,7 @@
               <p class="dl-artifact">Learn and Test-1.0.0.AppImage</p>
               <p class="dl-desc">Portable AppImage packaged into <code>release/</code>. Works with local Ollama or LM Studio out of the box.</p>
               <div class="dl-cmd">
-                <pre><code id="cmd-linux">pnpm install && pnpm build
-npx electron-builder build --linux --config.directories.output=release</code></pre>
+                <pre><code id="cmd-linux">pnpm install && pnpm package:linux</code></pre>
                 <button type="button" class="copy-btn" data-copy="cmd-linux">Copy</button>
               </div>
             </article>
@@ -597,8 +597,7 @@ npx electron-builder build --linux --config.directories.output=release</code></p
               <p class="dl-artifact">Learn and Test Setup 1.0.0.exe</p>
               <p class="dl-desc">Standard Windows installer using OS-backed Credential Manager via Electron <code>safeStorage</code>.</p>
               <div class="dl-cmd">
-                <pre><code id="cmd-windows">pnpm install && pnpm build
-npx electron-builder build --win --config.directories.output=release</code></pre>
+                <pre><code id="cmd-windows">pnpm install && pnpm package:win</code></pre>
                 <button type="button" class="copy-btn" data-copy="cmd-windows">Copy</button>
               </div>
             </article>
@@ -615,8 +614,7 @@ npx electron-builder build --win --config.directories.output=release</code></pre
               <p class="dl-artifact">Learn and Test-1.0.0.dmg</p>
               <p class="dl-desc">Requires macOS hardware because <code>electron-builder</code> calls macOS-only <code>sips</code> tooling for icons.</p>
               <div class="dl-cmd">
-                <pre><code id="cmd-macos">pnpm install && pnpm build
-npx electron-builder build --mac --config.directories.output=release</code></pre>
+                <pre><code id="cmd-macos">pnpm install && pnpm package:mac</code></pre>
                 <button type="button" class="copy-btn" data-copy="cmd-macos">Copy</button>
               </div>
             </article>
@@ -631,8 +629,8 @@ npx electron-builder build --mac --config.directories.output=release</code></pre
                 <button type="button" class="setup-tab" role="tab" aria-selected="false" data-setup-tab="lmstudio">LM Studio Setup</button>
               </div>
               <div class="verified-pills">
-                <span><span class="live-pip local" aria-hidden="true"></span>67/67 unit tests</span>
-                <span><span class="live-pip local" aria-hidden="true"></span>37/37 E2E tests</span>
+                <span><span class="live-pip local" aria-hidden="true"></span>70/70 desktop tests</span>
+                <span><span class="live-pip local" aria-hidden="true"></span>9/9 Android tests</span>
               </div>
             </div>
 
@@ -726,10 +724,11 @@ ollama pull nomic-embed-text   # optional: enables hybrid vector reranking</code
             <div>
               <h4>Docs</h4>
               <ul>
-                <li><a href="../README.md">README.md</a></li>
-                <li><a href="../ARCHITECTURE.md">ARCHITECTURE.md</a></li>
-                <li><a href="../SECURITY.md">SECURITY.md</a></li>
-                <li><a href="../PROVIDERS.md">PROVIDERS.md</a></li>
+                <li><a href="docs.html">Documentation</a></li>
+                <li><a href="docs.html#desktop-quickstart">Desktop Quick Start</a></li>
+                <li><a href="docs.html#android-app">Android App</a></li>
+                <li><a href="docs.html#security">Security Model</a></li>
+                <li><a href="https://github.com/Frictionalfor/Learn-Test">GitHub</a></li>
               </ul>
             </div>
           </div>
