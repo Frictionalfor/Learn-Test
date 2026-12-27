@@ -19,4 +19,12 @@ describe('release v26.0.1 parity', () => {
     const sidebar = read('src/renderer/src/layout/Sidebar.tsx')
     expect(sidebar).toContain(`>v${pkg.version}<`)
   })
+
+  it('configures deterministic artifact filenames in electron-builder.yml', () => {
+    const yml = read('electron-builder.yml')
+    expect(yml).toContain('LearnAndTest-${version}-x64.AppImage')
+    expect(yml).toContain('LearnAndTest-${version}-amd64.deb')
+    expect(yml).toContain('LearnAndTest-Setup-${version}-x64.exe')
+    expect(yml).toContain('LearnAndTest-${version}-${arch}.dmg')
+  })
 })
