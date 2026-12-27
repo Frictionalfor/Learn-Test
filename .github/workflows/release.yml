@@ -22,7 +22,7 @@ jobs:
             label: Linux (.AppImage & .deb)
             platform_args: --linux AppImage deb --x64
             artifact_name: learntest-linux-x64
-          - os: windows-latest
+          - os: windows-2022
             label: Windows NSIS (.exe)
             platform_args: --win nsis --x64
             artifact_name: learntest-windows-x64
