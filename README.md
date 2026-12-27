@@ -130,17 +130,17 @@ Open <http://127.0.0.1:4173> (landing page) or <http://127.0.0.1:4173/docs.html>
 Pre-built binaries are not committed to git. Native installers are packaged via GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)) on `v*` tags or manual `workflow_dispatch`:
 
 - **Linux (`ubuntu-latest`):** `.AppImage` & `.deb` (`pnpm package:linux`)
-- **Windows (`windows-latest`):** NSIS `.exe` (`pnpm package:win`)
+- **Windows (`windows-2022`):** NSIS `.exe` (`pnpm package:win`)
 - **macOS (`macos-latest`):** `.dmg` (`pnpm package:mac`)
 
 *(Because `better-sqlite3` compiles a native addon per OS and macOS `.dmg` requires macOS tooling, build each installer on its native OS or via the `release.yml` matrix.)*
 
 | Workflow | Purpose |
 | :--- | :--- |
-| [`app-ci.yml`](.github/workflows/app-ci.yml) | Desktop typecheck, Vitest (`14` files / `70` tests), build, and Playwright Electron E2E |
-| [`android-ci.yml`](.github/workflows/android-ci.yml) | Android JDK 21 JUnit unit tests (`9` tests) and debug APK build |
+| [`app-ci.yml`](.github/workflows/app-ci.yml) | Desktop typecheck, Vitest (`18` files / `84` tests), build, and Playwright Electron E2E |
+| [`android-ci.yml`](.github/workflows/android-ci.yml) | Android JDK 21 JUnit unit tests (`15` tests) and debug APK build |
 | [`website-ci.yml`](.github/workflows/website-ci.yml) | Static file, SVG/PNG/MP4 header, JS syntax, link integrity, secret scan, and HTTP checks |
-| [`release.yml`](.github/workflows/release.yml) | Native 3-OS installer matrix + GitHub Release publishing on `v*` tags |
+| [`release.yml`](.github/workflows/release.yml) | Native 3-OS installer matrix + Android APK + `SHA256SUMS.txt` on `v*` tags |
 
 ---
 
