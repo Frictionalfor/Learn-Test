@@ -696,4 +696,86 @@
     }, { threshold: 0.1 });
     reveals.forEach(function (el) { io.observe(el); });
   }
+
+  // --- Desktop / Mobile + Live Sync Demo switcher ---
+  var demoModeBtns = Array.prototype.slice.call(document.querySelectorAll('[data-demo-mode]'));
+  var desktopPane = document.getElementById('desktopDemoPane');
+  var mobileSyncPane = document.getElementById('mobileSyncDemoPane');
+  demoModeBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var mode = btn.getAttribute('data-demo-mode');
+      demoModeBtns.forEach(function (b) {
+        var active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      if (desktopPane) desktopPane.hidden = mode !== 'desktop';
+      if (mobileSyncPane) mobileSyncPane.hidden = mode !== 'mobile-sync';
+    });
+  });
+
+  var syncDemoMode = 'auto';
+  var syncModeChips = Array.prototype.slice.call(document.querySelectorAll('[data-sync-mode]'));
+  syncModeChips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      syncDemoMode = chip.getAttribute('data-sync-mode') || 'auto';
+      syncModeChips.forEach(function (c) { c.classList.toggle('active', c === chip); });
+    });
+  });
+
+  var runSyncBtn = document.getElementById('runSyncDemoBtn');
+  var syncIcon = document.getElementById('syncDemoIcon');
+  var syncBtnLabel = document.getElementById('syncDemoBtnLabel');
+  var syncBar = document.getElementById('syncDemoBar');
+  var syncStatus = document.getElementById('syncDemoStatus');
+  var syncApproveBox = document.getElementById('syncApproveBox');
+  var syncApproveBtn = document.getElementById('syncApproveBtn');
+  var syncDeclineBtn = document.getElementById('syncDeclineBtn');
+  var phoneSyncedNote = document.getElementById('phoneSyncedNote');
+
+  if (runSyncBtn && syncIcon && syncBtnLabel && syncBar && syncStatus) {
+    runSyncBtn.addEventListener('click', function () {
+      runSyncBtn.disabled = true;
+      if (syncApproveBox) syncApproveBox.hidden = true;
+      if (phoneSyncedNote) phoneSyncedNote.hidden = true;
+      syncIcon.classList.add('sync-spin');
+      syncBtnLabel.textContent = 'Syncing…';
+      syncBar.style.width = '20%';
+      syncStatus.textContent = 'Encrypting with OTP 482910 (AES-256-GCM)…';
+
+      window.setTimeout(function () {
+        syncBar.style.width = '78%';
+        syncStatus.textContent = 'Transferring Virtual Memory Lab over LAN…';
+      }, 420);
+
+      window.setTimeout(function () {
+        syncBar.style.width = '100%';
+        syncIcon.classList.remove('sync-spin');
+        runSyncBtn.disabled = false;
+        syncBtnLabel.textContent = 'Sync again';
+
+        if (syncDemoMode === 'ask' && syncApproveBox) {
+          syncApproveBox.hidden = false;
+          syncStatus.textContent = 'Waiting for approval on Phone (Ask mode)…';
+        } else {
+          if (phoneSyncedNote) phoneSyncedNote.hidden = false;
+          syncStatus.textContent = 'Synced · Merged 1 note over AES-256-GCM';
+        }
+      }, 1050);
+    });
+  }
+
+  if (syncApproveBtn && syncApproveBox && phoneSyncedNote && syncStatus) {
+    syncApproveBtn.addEventListener('click', function () {
+      syncApproveBox.hidden = true;
+      phoneSyncedNote.hidden = false;
+      syncStatus.textContent = 'Approved · Virtual Memory Lab added to Phone';
+    });
+  }
+  if (syncDeclineBtn && syncApproveBox && syncStatus) {
+    syncDeclineBtn.addEventListener('click', function () {
+      syncApproveBox.hidden = true;
+      syncStatus.textContent = 'Declined · No changes applied on Phone';
+    });
+  }
 })();
