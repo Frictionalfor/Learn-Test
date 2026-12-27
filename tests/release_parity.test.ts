@@ -43,4 +43,11 @@ describe('release v26.0.1 parity', () => {
       expect(html).toContain(`${base}/${file}`)
     }
   })
+
+  it('keeps website/docs.html download matrix synced with v26.0.1', () => {
+    const docs = read('website/docs.html')
+    expect(docs).toContain('Release v26.0.1 Downloads')
+    expect(docs).toContain('SHA256SUMS.txt')
+    expect(docs).toContain('LearnAndTest-26.0.1-android.apk')
+  })
 })
