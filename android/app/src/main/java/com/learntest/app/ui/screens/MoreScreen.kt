@@ -37,8 +37,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sync
+import com.learntest.app.data.SyncProtocol
+import com.learntest.app.ui.components.QrScannerDialog
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -112,6 +115,9 @@ fun MoreScreen(
     val context = LocalContext.current
     var pairUriInput by remember { mutableStateOf("") }
     var otpInput by remember { mutableStateOf("") }
+    var showQrScanner by remember { mutableStateOf(false) }
+    var showManualUri by remember { mutableStateOf(false) }
+    var scannedPeerLabel by remember { mutableStateOf<String?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -525,18 +531,58 @@ fun MoreScreen(
                     }
                 }
 
-                // Connect to another device
-                Text(
-                    "Pairing URI",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                AccessibleInputField(
-                    value = pairUriInput,
-                    onValueChange = { pairUriInput = it },
-                    placeholder = "learntest-sync://pair?...",
-                    a11yLabel = "Pairing URI"
-                )
+                // Connect to another device (QR scan primary)
+                Button(
+                    onClick = { showQrScanner = true },
+                    enabled = !isSyncWorking,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.QrCodeScanner,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (pairUriInput.isBlank()) "Scan QR code" else "Scan another QR code")
+                }
+
+                if (scannedPeerLabel != null) {
+                    Text(
+                        "Scanned: $scannedPeerLabel",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                TextButton(
+                    onClick = { showManualUri = !showManualUri },
+                    modifier = Modifier.align(Alignment.Start)
+                ) {
+                    Text(if (showManualUri) "Hide manual URI entry" else "Enter pairing URI manually")
+                }
+
+                if (showManualUri) {
+                    Text(
+                        "Pairing URI",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    AccessibleInputField(
+                        value = pairUriInput,
+                        onValueChange = {
+                            pairUriInput = it
+                            scannedPeerLabel = try {
+                                val parsed = SyncProtocol.parsePairingUri(it)
+                                "${parsed.deviceName} (${parsed.host}:${parsed.port})"
+                            } catch (_: Exception) {
+                                null
+                            }
+                        },
+                        placeholder = "learntest-sync://pair?...",
+                        a11yLabel = "Pairing URI"
+                    )
+                }
                 Text(
                     "6-digit OTP",
                     style = MaterialTheme.typography.labelMedium,
@@ -553,6 +599,7 @@ fun MoreScreen(
                         onPairWithPeer(pairUriInput.trim(), otpInput.trim()) {
                             pairUriInput = ""
                             otpInput = ""
+                            scannedPeerLabel = null
                         }
                     },
                     enabled = !isSyncWorking && pairUriInput.isNotBlank() && otpInput.length == 6,
@@ -595,6 +642,22 @@ fun MoreScreen(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
+    }
+
+    if (showQrScanner) {
+        QrScannerDialog(
+            onQrScanned = { rawUri ->
+                pairUriInput = rawUri
+                scannedPeerLabel = try {
+                    val parsed = SyncProtocol.parsePairingUri(rawUri)
+                    "${parsed.deviceName} (${parsed.host}:${parsed.port})"
+                } catch (_: Exception) {
+                    "Pairing QR captured"
+                }
+                showQrScanner = false
+            },
+            onDismiss = { showQrScanner = false }
+        )
     }
 }
 
