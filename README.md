@@ -48,6 +48,14 @@
 
 ---
 
+## Demos
+
+| Desktop (Electron) | Android (Kotlin / Jetpack Compose) |
+| :--- | :--- |
+| <a href="./website/assets/demo.mp4"><img src="./website/assets/demo-poster.png" alt="Learn&amp;Test Desktop Demo" width="420" /></a><br />[Watch desktop demo (`demo.mp4`)](./website/assets/demo.mp4) | [Watch Android demo (`android-demo.mp4`)](./website/assets/android-demo.mp4)<br />Walkthrough of Sources, Notes, Study, Chat, Tools, and Device Sync with QR scanning |
+
+---
+
 ## Platforms
 
 | Platform | Stack | AI Providers | Storage |
