@@ -100,4 +100,23 @@ class SyncAndExportTest {
         }
         assertTrue("Wrong OTP must be rejected", rejected)
     }
+
+    @Test
+    fun parsePairingUriRejectsNonLearnTestQrPayloads() {
+        val badInputs = listOf(
+            "https://example.com/qr",
+            "learntest-sync://pair",
+            "learntest-sync://pair?v=1&id=only-id",
+            ""
+        )
+        for (raw in badInputs) {
+            var threw = false
+            try {
+                SyncProtocol.parsePairingUri(raw)
+            } catch (_: IllegalArgumentException) {
+                threw = true
+            }
+            assertTrue("Expected rejection for: $raw", threw)
+        }
+    }
 }
